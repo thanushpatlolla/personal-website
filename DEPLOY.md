@@ -36,8 +36,8 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
-User authorized all current design through revision171 on 2026-11-17.
-Includes clear startup that automatically melts with stronger activated text melting, gentler swirling terrain, removed birds and tuning panel, revised songs (Nardis peak, Mysterons forest, Weird Fishes lake), protected music/time controls, and removed Spotify social link. Preview-branch builds remain disabled. Verify live revision171 after pushing main.
+User authorized all current design through revision172 on 2026-11-17.
+Includes clear startup that automatically melts with stronger activated text melting, gentler swirling terrain, removed birds and tuning panel, revised songs (Nardis peak, Mysterons forest, Weird Fishes lake), protected music/time controls, and removed Spotify social link. Preview-branch builds remain disabled. Verify live revision172 after pushing main.
 
 Release162 also includes finer stronger sky melt, localized mountain drips, reduced text descent, immediate5.5s melting, and state-dependent click/wind cue tracking a more restrained clock.
 
@@ -56,3 +56,5 @@ Revision169: Mysterons by Portishead replaces Westside Gunn at the forest photo;
 Revision170: Load unmelted and immediately animate into melted state; reduced-motion stays still. Approved with Mysterons update.
 
 Revision171: Releasing the clock after winding immediately resumes melting, including full winding. Approved for production.
+
+Revision172: Winding takes50% longer; desktop3 turns and touch1.5 turns. Approved2026-11-26.

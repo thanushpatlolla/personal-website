@@ -11,14 +11,14 @@
   let initialMelt=false,meltEnabled=!motion.matches,meltAge=0,clockGesture=null;
   let heldFor=0, ratchet=0, turn=0, recoil=0, lastKey=0, gestureCenter=null, gestureTurned=false;
   let windingOffset=0,keyWinding=false;
-  const DETENT=Math.PI/24; // 48 detents/revolution. Desktop: two full turns; touch: one.
+  const DETENT=Math.PI/24; // 48 detents/revolution. Desktop: three full turns; touch: one and a half.
   const CHARGE_PER_DETENT=1/(48*3);
   const WINDING_EXPONENT=Math.log(.5)/Math.log(.75); // 1/4 of total turns restores half.
-  let windingGain=1.5; // Desktop gets a modest boost; touch retains its existing gain.
+  let windingGain=1; // Two-thirds of the prior rate: winding takes 50% longer.
   function ratchetStep(direction=1){
     windingOffset-=direction*92;
     handTime=localClockSeconds()+windingOffset;
-    // Power ease-out: half a desktop turn restores 50%, two turns restore 100%.
+    // Power ease-out: three-quarter desktop turn restores 50%, three turns restore 100%.
     // Invert the curve before adding turn progress, preserving the total turns.
     const wound=1-Math.pow(Math.max(0,1-charge),1/WINDING_EXPONENT);
     const next=Math.min(1,wound+Math.abs(direction)*CHARGE_PER_DETENT*windingGain);
@@ -725,7 +725,7 @@
     start();
   }
   function wind(pointerType) {
-    windingGain=pointerType==='touch'?3:1.5;
+    windingGain=pointerType==='touch'?2:1;
     document.dispatchEvent(new Event('clockwind'));
     if(currentMelt()>.025)meltEnabled=true;
     useClock();
@@ -747,7 +747,7 @@
     const wasWinding=holding||keyWinding;
     const gesture=clockGesture;clockGesture=null;
     const clickedClear=event?.type==='pointerup'&&gesture?.startedClear&&!gesture.moved&&!gestureTurned&&performance.now()-gesture.startedAt<500;
-    windingGain=1.5;windingOffset=0;keyWinding=false;
+    windingGain=1;windingOffset=0;keyWinding=false;
     if(!paused)handTime=localClockSeconds();
     clockHintDismissed=true;windHint.style.display='none';holding=false;angle=null;gestureCenter=null;
     if(wasWinding&&charge>=.999)charge=energy=1;

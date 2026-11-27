@@ -699,3 +699,5 @@ Revision169: User supplied Mysterons opus and authorizes production. Replace Wes
 Revision170: User requests clear initial load that automatically melts into resting state. Start energy/charge1 with melting enabled (except reduced-motion). Existing immediate-onset5.5s decay applies. Include alongside Mysterons169 in approved production update.
 
 Revision171: User requests automatic melting on winding release, including full restoration. Release preserves full charge but enables decay when not explicitly paused; pointer and keyboard covered, duplicate capture-loss remains harmless. Production approved.
+
+Revision172: User requests winding take50% longer and production deployment. Desktop gain1.5→1 (2→3 turns); touch3→2 (1→1.5 turns); hold/keyboard use same reduced gain. Restoration curve, melt decay and resume-on-release unchanged. Follow-up brainstorming: user reports people keep winding; time-of-day progression, overwind distortion, memories or small surprises discussed, not implemented.
