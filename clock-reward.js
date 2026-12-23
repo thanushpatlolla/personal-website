@@ -12,13 +12,15 @@
   const counter=document.querySelector('#photo-count');
   const card=document.createElement('aside');card.id='clock-reward';card.className='hill-ui hill-photo has-caption';
   card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','Two watches');
-  card.innerHTML='<div class="hill-caption"><a class="congratulations-link" href="https://www.youtube.com/watch?v=oyFQVZ2h0V8" target="_blank" rel="noopener noreferrer">congratulations!</a></div><button class="hill-close" type="button" aria-label="Close watch photograph">×</button><img src="/assets/two-watches.webp" width="1800" height="2400" alt="Two silver wristwatches among pink wildflowers on the rocks"><span class="hill-caret" aria-hidden="true"></span>';
+  card.innerHTML='<div class="hill-caption"><a class="congratulations-link" href="https://www.youtube.com/watch?v=oyFQVZ2h0V8" target="_blank" rel="noopener noreferrer">congratulations!</a></div><button class="hill-close" type="button" aria-label="Close watch photograph">×</button><img data-full="/assets/two-watches.webp" width="1800" height="2400" alt="Two silver wristwatches among pink wildflowers on the rocks"><span class="hill-caret" aria-hidden="true"></span>';
   document.body.append(card);
   window.photoJourney.addFullscreen(card);
   const clock=document.querySelector('#clock');
   const awaitingDiscovery=()=>window.photoJourney.canOpen(card.id)&&!window.photoJourney.discovered(card.id);
   function showPhoto(){
     if(!card.hidden||!window.photoJourney.open(card.id))return;
+    const photo=card.querySelector('img');
+    if(!photo.src)photo.src='/assets/preview/two-watches.webp';
     card.hidden=false;update();
     document.dispatchEvent(new Event('clockreward'));
   }
@@ -49,7 +51,12 @@
     const cueScale=Math.max(.55,Math.min(1,(b.right-b.left)/265));
     cue.setAttribute('transform',`translate(${anchor.point[0]+72*cueScale},${anchor.point[1]-22*cueScale})`);
     const hint=armed&&(anchor.hovered||(!window.photoJourney.reviewing&&matchMedia('(hover: none)').matches));
-    cue.style.opacity=revealed||hint?'1':'0';
+    cue.style.opacity=hint&&!window.photoJourney.reviewing?'1':'0';
+    if(revealed){
+      const x=innerWidth<=760?b.left-16:anchor.point[0]+68;
+      const y=innerWidth<=760?(b.top+b.bottom)/2:anchor.point[1]-34;
+      window.photoJourney.pin(card.id,Math.max(136,x),Math.max(44,y),'congratulations!',clock);
+    }
     if(!card.hidden){
       const cw=card.offsetWidth,ch=card.offsetHeight,cy=(b.top+b.bottom)/2;
       if(innerWidth<=760){

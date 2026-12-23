@@ -3,8 +3,11 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../photo-journey.js'), 'utf8');
 
-function journey() {
-  const window = {};
+function journey(hash='') {
+  const window = Object.assign(new EventTarget(), {
+    location: { hash },
+    history: { replaceState(_, title, next) { window.location.hash=next; } }
+  });
   const count = {};
   const counter = Object.assign(new EventTarget(), {
     hidden: true,
@@ -12,11 +15,12 @@ function journey() {
     setAttribute(name, value) { this[name] = value; },
     contains: el => el === counter
   });
+  const share = Object.assign(new EventTarget(), { contains: el => el === share });
   const viewer = { querySelector() {}, addEventListener() {} };
   const document = new EventTarget();
-  document.querySelector = id => id === '#photo-count' ? counter : viewer;
+  document.querySelector = id => id === '#photo-count' ? counter : id === '#share-order' ? share : viewer;
   vm.runInNewContext(src, { document, window, Event });
-  return { ...window.photoJourney, count, counter, document };
+  return { ...window.photoJourney, count, counter, document, window, share };
 }
 
 test('each landmark counts once, including loss landscape and Snoopy', () => {
@@ -28,7 +32,8 @@ test('each landmark counts once, including loss landscape and Snoopy', () => {
     assert.equal(open(id), true);
     open(id);
     assert.equal(counter.hidden, false);
-    assert.equal(count.textContent, (i+1)+' / 6');
+    if(i<5)assert.equal(count.textContent, (i+1)+' / 6');
+    else assert.match(count.textContent,/^\d+°$/);
   });
 });
 
@@ -89,4 +94,42 @@ test('the lake unlocks the clock once and later taps reopen the photo without wi
   assert.equal(card.hidden, false);
   assert.equal(plays, 2);
   assert.equal(count.textContent, '2 / 6');
+});
+
+test('every legal path gets a unique, reversible angle and the original track order', () => {
+  const tracks = {'peak-photo':'peak','hill-photo':'valley',listener:'avalanches',
+    'valley-hint':'minimum','lake-song':'weird','clock-reward':'daft'};
+  const paths=new Set();
+  function visit(order, remaining) {
+    if(remaining.length) {
+      for(const id of remaining) {
+        if(id==='clock-reward'&&remaining.includes('lake-song'))continue;
+        visit([...order,id],remaining.filter(other=>other!==id));
+      }
+      return;
+    }
+    const {open,window,count}=journey();
+    order.forEach(open);
+    const hash=window.location.hash;
+    if(!paths.size)assert.equal(hash,'#348');
+    assert.equal(count.textContent,hash.slice(1)+'°');
+    paths.add(hash);
+    open(order[0]);
+    assert.equal(window.location.hash,hash);
+    const restored=journey(hash);
+    assert.equal(restored.share.hidden,false);
+    assert.equal(restored.showing('clock-reward'),true);
+    assert.deepEqual(Array.from(restored.playlist),order.map(id=>tracks[id]));
+  }
+  visit([], Object.keys(tracks));
+  assert.equal(paths.size,360);
+  for(let i=0;i<360;i++)assert.ok(paths.has('#'+i));
+});
+
+test('ordinary or malformed anchors do not unlock any discoveries', () => {
+  for(const hash of ['','#about','#-1','#00','#360','#4.5','#3e1']) {
+    const {counter,playlist}=journey(hash);
+    assert.equal(counter.hidden,true);
+    assert.equal(playlist.length,0);
+  }
 });

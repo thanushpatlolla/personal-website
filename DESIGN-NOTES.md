@@ -1036,3 +1036,29 @@ is under consideration. The branch still stacks the two sections.
   and enlarged view. Verified the colors and square crop at 1280, 390
   and 320px. All 19 tests passed.
 - Keep the existing lake unlock. The timestamp concept was set aside.
+
+## Revision 193 · discovery order · design preview
+
+- Each complete order has an angle. There are 360 because the lake must
+  precede the clock. Keep the key order in photo-journey.js stable so old
+  links keep their meaning. Moon, hikers, pedal, minimum, lake, watches is
+  #348. Sweet Trip sits outside the six and stays in the player.
+- Tap the record to see numbered captions. The active song lights its
+  location. Completion writes the angle to the URL. The chain link in
+  review copies it. Shared orders open quietly at the first song. The
+  bare URL still starts a new visit. No sampler or new winding hint.
+- Keep the titles in the intro. The loss surfaces title lights up the
+  saddle and the revealed minimum links to the paper. The other two
+  essays stay in the intro. The local shade is in the terrain texture.
+- Mobile keeps question marks, a fixed player and time control. Explicitly
+  pausing audio lets you keep exploring silently. Play or track navigation
+  resumes sound. The desktop deformation and clock behavior are unchanged.
+- An unopened photo costs no initial transfer. Landscape and watch cards
+  fetch 540px WebP previews on demand. Enlarge loads the original. The
+  default watch texture is lossless WebP, the alternate clock loads on
+  demand, and music changes no longer rebuild the landscape texture.
+- Local Chrome on a cold cache measured 13.59 to 1.58 MiB of initial
+  resources against the preceding revision. At 10 Mbps and 75 ms latency,
+  time to liquid-ready was about 6.8 to 1.6 seconds. These are local
+  simulation results. Recheck with node --test tests/*.test.cjs and walk
+  the six discoveries at phone and desktop widths before publishing.

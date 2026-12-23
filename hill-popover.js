@@ -13,7 +13,7 @@
   if(hasCard){target.setAttribute('aria-expanded','false');target.setAttribute('aria-controls',config.id);}else target.setAttribute('aria-pressed','false');
   const outline=document.createElementNS(ns,'path');outline.classList.add('hill-outline');
   layer.append(target,outline);document.body.append(layer);
-  let hint;
+  let hint,paperLink;
   if(config.hint){
     hint=document.createElementNS(ns,'g');hint.classList.add('lake-hint');hint.setAttribute('aria-hidden','true');
     for(const [text,y] of [[config.hintLabel||'?',-25],['⌄',-16]]){
@@ -21,11 +21,20 @@
       if(config.hintLabel&&text===config.hintLabel)label.style.fontSize='12px';
       label.setAttribute('y',y);label.setAttribute('text-anchor','middle');hint.append(label);
     }
+    if(!hasCard){
+      // Once the ball lands, the caption is a second entrance to the paper.
+      paperLink=document.createElementNS(ns,'a');
+      paperLink.setAttribute('target','_blank');
+      paperLink.setAttribute('rel','noopener noreferrer');
+      paperLink.classList.add('minimum-paper');
+      const label=hint.firstChild;
+      hint.prepend(paperLink);paperLink.append(label);
+    }
     layer.append(hint);
   }
   const card=document.createElement('aside');card.id=config.id;card.className='hill-ui hill-photo';card.hidden=true;
   card.setAttribute('role','dialog');card.setAttribute('aria-label',config.label);
-  if(hasCard)card.innerHTML=`<button class="hill-close" aria-label="Close photograph" type="button">×</button><img src="${config.src}" alt="${config.alt}"><span class="hill-caret" aria-hidden="true"></span>`;
+  if(hasCard)card.innerHTML=`<button class="hill-close" aria-label="Close photograph" type="button">×</button><img width="540" height="720" data-full="${config.src}" alt="${config.alt}"><span class="hill-caret" aria-hidden="true"></span>`;
   if(hasCard&&config.caption){
     const caption=document.createElement('div');caption.className='hill-caption';caption.textContent=config.caption;
     card.prepend(caption);card.classList.add('has-caption');
@@ -43,12 +52,21 @@
   function show(value){
     if(value&&!window.photoJourney.open(config.id))return;
     open=value;
-    if(open)config.action();
+    if(open){
+      if(hasCard){
+        const img=card.querySelector('img');
+        if(!img.src)img.src=config.src.replace('/assets/','/assets/preview/').replace('.jpg','.webp');
+      }
+      config.action();
+    }
     if(!hasCard){
       started=performance.now();
       target.setAttribute('aria-pressed',String(open));
       target.setAttribute('aria-label',open?'a local minimum':config.label);
-      hint.firstChild.textContent=open?'a local minimum':config.hintLabel;
+      paperLink.firstChild.textContent=open?'a local minimum':config.hintLabel;
+      hint.setAttribute('aria-hidden',String(!open));
+      if(open)paperLink.setAttribute('href',document.querySelector('#loss-paper').href);
+      else paperLink.removeAttribute('href');
       dot.style.opacity=open?'1':'0';
     }else{
       card.hidden=!open;
@@ -63,7 +81,7 @@
   target.addEventListener('focus',()=>{focused=true;});target.addEventListener('blur',()=>{focused=false;});
   if(hasCard)card.querySelector('.hill-close').addEventListener('click',()=>{show(false);target.focus({preventScroll:true});});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open&&!document.querySelector('#viewer').open){show(false);target.focus({preventScroll:true});}});
-  document.addEventListener('click',e=>{if(open&&!card.contains(e.target)&&e.target!==target&&!e.target.closest('#viewer'))show(false);},true);
+  document.addEventListener('click',e=>{if(open&&!card.contains(e.target)&&e.target!==target&&!e.target.closest('#viewer,.minimum-paper'))show(false);},true);
   function update(){
     const unlocked=window.photoJourney.canOpen(config.id);
     layer.style.display=unlocked&&!(config.id==='valley-hint'&&api.getState().clockStyle==='draped')?'':'none';
@@ -80,13 +98,11 @@
     if(saddle){dx=(.519-config.hint[0])*pw;dy=-.011*ph;}
     if(config.id==='hill-photo'&&x>w-30){dx=(.475-config.hint[0])*pw;dy=.023*ph;}
     if(config.id==='lake-song'){
-      const player=music.getBoundingClientRect();
+      const player=w>760?music.getBoundingClientRect():null;
       dx=Math.max(0,43-x);
       dy=Math.min(0,h-35-y);
-      if(y+dy>player.top+scrollY-30&&x<player.right+20){
-        if(w>760)dx=player.right+25-x;
-        else dy=player.top+scrollY-40-y;
-      }
+      if(w>760&&y+dy>player.top+scrollY-30&&x<player.right+20)dx=player.right+25-x;
+      if(w<=760)dy=Math.min(dy,h-126-y);
     }
     if(config.id==='peak-photo')dx=Math.min(0,w-37-x);
     const map=([u,v])=>api.samplePoint(w/2+(u-.5)*pw+dx,h/2+(v-.5)*ph+dy);
@@ -109,24 +125,39 @@
     const hitPath=compactPeak||saddle?'M'+map(config.hint).slice(0,2).join(',')+' m-5,-6 l10,12':null;
     target.style.strokeWidth=hitPath?'72px':w<=760?'54px':(config.hitPadding||56)*2+'px';
     target.setAttribute('d',hitPath||path+` L${bottomA[0]},${bottomA[1]} L${bottomB[0]},${bottomB[1]} Z`);
-    const face=config.face||[];
+    const face=(open||hover||focused||window.photoJourney.showing(config.id))&&config.face||[];
     const facePoints=[];
     for(let j=0;j<face.length-1;j++)for(let i=0;i<=6;i++){const t=i/6,a=face[j],b=face[j+1];facePoints.push(map([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]));}
     const facePath=facePoints.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ');
     const revealed=window.photoJourney.showing(config.id);
-    const highlighted=hover||focused||revealed;
+    const reviewing=window.photoJourney.reviewing;
+    const paper=!hasCard&&document.body.classList.contains('reading-loss');
+    const highlighted=reviewing?revealed:hover||focused||paper;
     outline.setAttribute('d',path+' '+facePath);outline.style.opacity=highlighted||open?'1':'0';
     if(hint){
       const a=map(config.hint);
       hint.setAttribute('transform',`translate(${a[0]},${a[1]})`);
-      hint.style.opacity=highlighted||(open&&!hasCard)?'1':touch.matches&&!open&&!window.photoJourney.reviewing?'.65':'0';
+      const behindControls=w<=760&&a[1]-scrollY>innerHeight-62;
+      hint.style.opacity=reviewing||behindControls?'0':highlighted||(open&&!hasCard)?'1':touch.matches&&!open?'.76':'0';
+      if(revealed)window.photoJourney.pin(config.id,a[0],a[1]-7,config.caption||'a local minimum',target);
     }
     if(open&&hasCard){
       const [x,y]=map(config.anchor);
       window.photoJourney.placeAbove(card,x,y);
     }
   }
-  function tick(){if(!document.hidden)update();requestAnimationFrame(tick);}tick();
+  // Paused terrain needs no resampling unless the control state changes.
+  let lastFrame=-1,lastScroll=-1,lastActive;
+  function tick(){
+    const frame=api.frame,active=hover||focused||window.photoJourney.reviewing||document.body.classList.contains('reading-loss');
+    if(lastFrame!==frame||lastScroll!==scrollY||lastActive!==active||
+       (open&&!hasCard&&performance.now()-started<2100)){
+      update();
+      lastFrame=frame;lastScroll=scrollY;lastActive=active;
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
   }
   landmark({id:'valley-hint',action:()=>window.playMinimumSong(),label:'loss landscape?',hintLabel:'loss landscape?',hint:[.770,.558],
     ridge:[[.697,.547],[.717,.551],[.738,.556],[.756,.559],[.770,.558],[.786,.554],[.802,.547],[.817,.538],[.833,.528]],
