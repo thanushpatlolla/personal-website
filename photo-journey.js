@@ -48,7 +48,7 @@
       button.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6V1H6 M10 1H15V6 M15 10V15H10 M6 15H1V10"/></svg>';
       button.addEventListener('click',()=>{
         viewer.dataset.photo=card.id;
-        viewer.querySelector('.hill-caption').textContent=card.querySelector('.hill-caption').textContent;
+        viewer.querySelector('.hill-caption').replaceWith(card.querySelector('.hill-caption').cloneNode(true));
         const photo=card.querySelector('img');
         image.src=photo.src;
         image.alt=photo.alt;

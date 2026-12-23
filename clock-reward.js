@@ -12,7 +12,7 @@
   const counter=document.querySelector('#photo-count');
   const card=document.createElement('aside');card.id='clock-reward';card.className='hill-ui hill-photo has-caption';
   card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','Two watches');
-  card.innerHTML='<div class="hill-caption">four minutes later</div><button class="hill-close" type="button" aria-label="Close watch photograph">×</button><img src="/assets/two-watches.webp" width="1800" height="2400" alt="Two silver wristwatches among pink wildflowers on the rocks"><span class="hill-caret" aria-hidden="true"></span>';
+  card.innerHTML='<div class="hill-caption"><a class="congratulations-link" href="https://www.youtube.com/watch?v=oyFQVZ2h0V8" target="_blank" rel="noopener noreferrer">congratulations!</a></div><button class="hill-close" type="button" aria-label="Close watch photograph">×</button><img src="/assets/two-watches.webp" width="1800" height="2400" alt="Two silver wristwatches among pink wildflowers on the rocks"><span class="hill-caret" aria-hidden="true"></span>';
   document.body.append(card);
   window.photoJourney.addFullscreen(card);
   let armed=false;

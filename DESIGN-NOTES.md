@@ -965,3 +965,11 @@ is under consideration. The branch still stacks the two sections.
   use the framed viewer. The lake still unlocks the clock and One More Time.
 - Verified all four photos on desktop and touch at 1280, 390 and 320px,
   including the clock song, expansion and dismissal. All 18 tests passed.
+
+## Revision 185 · design preview
+
+- Restored the original “congratulations!” Evangelion link on the watches
+  photo in both views. Only the caption opens the video in a new tab.
+  Expand opens the framed watches photograph.
+- Checked both controls at 1280, 390 and 320px with the YouTube request
+  intercepted to verify the destination. All 18 regression tests passed.
