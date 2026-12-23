@@ -897,3 +897,9 @@ Opening the loss landscape now plays “Movement 7” from Promises
 - Checked all six discoveries with the mouse and touch, including review
   with music paused, and checked keyboard winding through night and back.
   Use node --test tests/*.test.cjs for the regression suite.
+
+## Revision 178 · design/clock-and-discoveries
+
+Halved the record counter’s visible top inset to 46px on desktop and 16px
+at widths up to 1000px, subject to the safe area. Kept its 44px hit area
+and right alignment with pause time. Intro wording is still undecided.
