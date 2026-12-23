@@ -3,7 +3,7 @@
   const button=document.querySelector('#music-toggle'),audio=document.querySelector('#song');
   const status=document.querySelector('#music-status'),icon=document.querySelector('.record-play');
   const tracks={
-    avalanches:{title:"Can’t Get Over Losing You",artist:'The Avalanches feat. Portraits Of Tracy',src:'cant-get-over-losing-you.opus',cover:'avalanches-cover.jpg',alt:'No Bad Memories album cover',start:0},
+    avalanches:{title:"Can’t Get Over Losing You",artist:'The Avalanches feat. Portraits Of Tracy',src:'cant-get-over-losing-you.opus',cover:'avalanches-cover.jpg',alt:'No Bad Memories album cover',start:8.607},
     minimum:{title:'Movement 7',artist:'Floating Points, Pharoah Sanders & London Symphony Orchestra',src:'movement-7.opus',cover:'promises-cover.jpg',alt:'Promises album cover',start:0},
     sweet:{title:'To All the Dancers of the World, a Round Form of Fantasy',artist:'Sweet Trip',src:'sweet-trip.opus',cover:'sweet-trip-cover.jpg',alt:'Velocity: Design: Comfort. album cover',start:46},
     peak:{title:'Nardis',artist:'Bill Evans Trio',src:'nardis.opus',cover:'explorations-cover.jpg',alt:'Explorations album cover',start:0},

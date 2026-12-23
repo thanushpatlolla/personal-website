@@ -903,3 +903,11 @@ Opening the loss landscape now plays “Movement 7” from Promises
 Halved the record counter’s visible top inset to 46px on desktop and 16px
 at widths up to 1000px, subject to the safe area. Kept its 44px hit area
 and right alignment with pause time. Intro wording is still undecided.
+
+## Revision 179 · design/clock-and-discoveries
+
+The intro now reads “I spend a lot of time thinking about how to make
+machines learn” without a period. Verified two lines at 320–1512px.
+Snoopy’s Avalanches track cues at 8.607s, just before the second vocal
+attack near 8.62s in the current Opus file. Verified playback via Snoopy
+and song navigation on desktop and mobile.
