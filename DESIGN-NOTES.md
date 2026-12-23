@@ -867,3 +867,14 @@ cycle without adding to the photo count. The other tracks are unchanged.
 The site uses the original Opus streams remuxed from the two supplied links.
 Verified full audio decodes, cover loads, song navigation, touch and keyboard
 activation at 1280, 390 and 320px. Design only.
+
+## Revision 176 · design/clock-and-discoveries
+
+Lift the intro contents by up to 10px on desktop and 4px on phones, keeping
+the standard clock above the first line. The outer box still sets the
+simulation masks and page height. At full melt, reduce the first line gap
+by 3px and the space above the icons by another 6px. The same offsets drive
+paint and link targets. Clear and focused text retain the original spacing.
+
+Opening the loss landscape now plays “Movement 7” from Promises
+(2-q18UOLxi0) from the beginning. The previous track is in revision 175.

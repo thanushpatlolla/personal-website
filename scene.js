@@ -356,6 +356,16 @@
     const bounds=intro.getBoundingClientRect();
     readingBox={left:bounds.left,top:bounds.top+scrollY,right:bounds.right,bottom:bounds.bottom+scrollY};
     feel.resize(W,H,(H-photo.naturalHeight*photoScale)/2,photo.naturalHeight*photoScale,{...readingBox,width:bounds.width,height:bounds.height});
+    // Lift the content without moving the simulation's masks or changing page height.
+    const besideClock=clockStyle==='warm'||clockStyle==='original';
+    const lift=W<=760?4:10;
+    const shift=besideClock?Math.max(-lift,clockBox.y-readingBox.top):-lift;
+    intro.style.setProperty('--intro-shift',shift+'px');
+    const bio=intro.querySelector('.bio');
+    readingBox.top+=shift;readingBox.bottom+=shift;
+    readingBox.lineBreak=readingBox.top+parseFloat(getComputedStyle(bio).lineHeight);
+    readingBox.bioBottom=bio.getBoundingClientRect().bottom+scrollY;
+    readingBox.socialTop=intro.querySelector('.social-links').getBoundingClientRect().top+scrollY;
     const masks=[['.intro',.82],['.music',.70],['#still',.94]].map(([selector,strength])=>{
       const b=document.querySelector(selector).getBoundingClientRect();
       return [(b.left-12)/W,(b.top+scrollY-12)/H,(b.right+12)/W,(b.bottom+scrollY+12)/H,strength,65/W,65/H];
@@ -596,6 +606,14 @@
     if(kind==='text')for(const b of controlRegions){
       const weight=smooth(b.left-35,b.left,x)*(1-smooth(b.right,b.right+35,x))*smooth(b.top-35,b.top,y)*(1-smooth(b.bottom,b.bottom+35,y));
       p[0]=x+(p[0]-x)*(1-.88*weight);p[1]=y+(p[1]-y)*(1-.88*weight);
+    }
+    // Take up extra space between rows as they melt, before the reader
+    // restores the normal spacing. Hit testing uses this same displacement.
+    if(kind==='text'){
+      const b=readingBox;
+      if(x>=b.left-24&&x<=b.right+24&&y<b.bottom+24){
+        p[1]-=m*(3*smooth(b.lineBreak-5,b.lineBreak+5,y)+6*smooth(b.bioBottom,b.socialTop,y));
+      }
     }
     // Leave the simulation running, including pointer waves. Only taper
     // the final displacement inside the reader and its feathered margin.
