@@ -19,8 +19,8 @@ export const original = id => records.find(item=>item.id===id);
 let decoder, worker, nextTicket=0;
 const jobs=new Map();
 const previews=new Map();
-const tracks=window.recordPlayer.tracks;
 async function decode(id,signal,short){
+  const tracks=window.recordPlayer.tracks;
   const path=short?'cuts/'+tracks[id].src.replace('.opus','.mp3'):tracks[id].src;
   const response=await fetch('/assets/'+path,{signal});
   if(!response.ok)throw new Error(path);

@@ -7,6 +7,30 @@ const part=(key,bar,...steps)=>steps.map(item=>{
 const cycle=(bars,fn)=>Array.from({length:bars},(_,i)=>fn(i)).flat();
 export const examples=[
   {
+    // Written in the ridge view. Each phrase preserves the contour of the
+    // corresponding photographed landmark, independent of viewport size.
+    name:'Contour',bpm:96,bars:4,swing:.14,ridge:true,
+    clips:{
+      L:{length:.32,pitch:7,space:.40,echo:.24,highpass:450,volume:.77,attack:.01,release:.186,pan:.17},
+      A:{offset:.394,length:.246,highpass:120,volume:1.12,space:.16,pan:-.06},
+      G:{from:'A',offset:.192,length:.146,highpass:1100,volume:.66,release:.028,pan:.26,echo:.11},
+      F:{length:.213,lowpass:1200,volume:1.16,release:.074},
+      S:{length:.561,pitch:-4,lowpass:1250,attack:.009,release:.111,volume:.90},
+      D:{length:1.35,pitch:3,highpass:195,lowpass:4600,pan:-.25,release:.42,space:.45,volume:.72,reverse:true}
+    },
+    notes:cycle(4,i=>[
+      ...part('L',i,...(i%2
+        ? [[0,1,0],[3,.72,-3],[6,.72,-5],[10,.72,-3],[14,.72,4]]
+        : [[0,1,-3],[4,1,-5],[7,.72,2],[9,.72,7],[12,1,2],[15,.72,0]]
+      )).map(n=>({...n,ridge:i%2})),
+      ...part('F',i,...(i===3?[0,6]:[0,6,10])),
+      ...part('A',i,4,12),
+      ...part('G',i,2,6,8,10,14,...(i===3?[15]:[])),
+      ...part('S',i,0,[6,.75,i%2?-2:0],[10,.9,i%2?-5:2]),
+      ...part('D',i,...(i===1?[7]:i===3?[[5,.85,-5]]:[]))
+    ])
+  },
+  {
     name:'Switchbacks',bpm:77,bars:4,swing:.075,
     clips:{
       A:{volume:1.05,space:.085},

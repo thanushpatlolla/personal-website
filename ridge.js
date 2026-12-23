@@ -19,7 +19,7 @@ export function ridgeEditor(onClick,onTrace,onMode){
     const target=document.querySelector('.hill-target[data-place="'+id+'"]');
     return {id,target,outline:target?.nextElementSibling,points:target?JSON.parse(target.dataset.profile):[]};
   });
-  let active=false,index=0,degrees=[],bar=0,buttons=[],last;
+  let active=false,index=0,degrees=[],bar=0,buttons=[],last,previous;
   const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
   dot.setAttribute('r',4);dot.setAttribute('class','traveller');
   function set(which){
@@ -33,7 +33,7 @@ export function ridgeEditor(onClick,onTrace,onMode){
   $('crest').onclick=()=>set(0);
   $('scatter').onclick=()=>{
     const steps=index?[0,3,6,10,14]:[0,4,7,9,12,15];
-    onTrace(steps.map(i=>({step:i+bar*16,pitch:degrees[i],level:i%4?.72:1})));
+    onTrace(steps.map(i=>({ridge:index,step:i+bar*16,pitch:degrees[i],level:i%4?.72:1})));
   };
   function show(clip,notes,currentBar,visible){
     dot.remove();last=null;bar=currentBar;
@@ -43,6 +43,12 @@ export function ridgeEditor(onClick,onTrace,onMode){
     $('map').textContent=active?'grid ↙':'ridge ↗';
     $('ridge').hidden=!active;$('roll').hidden=active;
     if(!active)return false;
+    const id=clip.key+'/'+bar;
+    if(previous!==id){
+      const n=notes.find(n=>n.key===clip.key&&Math.floor(n.step/16)===bar&&n.ridge!=null);
+      if(n&&allowed[n.ridge])index=n.ridge;
+      previous=id;
+    }
     const site=sites[index];
     const h=profile(site.points);
     const choices=[-5,-3,0,2,4,7,9];
@@ -65,7 +71,7 @@ export function ridgeEditor(onClick,onTrace,onMode){
       melody.append(b);
       return b;
     });
-    site.target.parentNode.append(dot);
+    dot.style.visibility='hidden';site.target.parentNode.append(dot);
     return true;
   }
   function step(n){
@@ -78,5 +84,7 @@ export function ridgeEditor(onClick,onTrace,onMode){
     const button=buttons[n%16];
     last?.classList.remove('playing');button.classList.add('playing');last=button;
   }
-  return {show,step,close:()=>{dot.remove();active=false;}};
+  return {show,step,open:()=>{previous=null;active=true;onMode();},
+    close:()=>{dot.remove();active=false;previous=null;}};
+
 }

@@ -13,6 +13,19 @@ const keys='ASDFJKLGHQWERTYUIOPZXCVBNM';
 let bank=new Map();
 const clipFor=id=>bank.get(id)||clips.find(c=>c.id===id);
 const byKey=key=>clips.find(c=>c.key===key);
+// A later discovery must still be able to claim its normal key.
+function freeKey(k,list=clips){
+  if(list.some(c=>c.key===k))return false;
+  const owner=records.find(r=>r.key===k);
+  return !owner||list.some(c=>c.id===owner.id);
+}
+function addDiscoveries(list){
+  for(const r of records){
+    if((r.place&&!journey.discovered(r.place))||list.some(c=>c.id===r.id))continue;
+    const key=list.some(c=>c.key===r.key)?[...keys].find(k=>freeKey(k,list)):r.key;
+    if(key)list.push({...initial(r),key});
+  }
+}
 const wave=waveEditor(audio=>{
   selected.raw=slice(audio,selected.start,selected.length);adjustments();
   updateSound(selected,true);
@@ -62,7 +75,7 @@ function light(clip){
 function animate(){
   if(!active)return;
   frame=requestAnimationFrame(animate);
-  if(!audio)return;
+  if(!mix)return;
   const now=audio.currentTime;
   for(let i=flashes.length-1;i>=0;i--)if(flashes[i].when<=now){
     light(flashes.splice(i,1)[0].clip);
@@ -75,7 +88,7 @@ function animate(){
     $('audition').querySelector('span').textContent=voice?'Ⅱ':'▶';
     if(tab==='trim')wave.head(voice&&selected.reverse?1-t:t);
   }
-  if(running){
+  if(running&&now>=playAfter){
     const raw=(now-origin)/minStep();
     let step=Math.max(0,Math.floor(raw));
     if(step%2&&raw-step<swing)step--;
@@ -176,11 +189,11 @@ function drawKeys(){
   select.setAttribute('aria-label','Assign a keyboard key');
   for(const k of keys){
     const option=new Option(k,k,false,k===selected.key);
-    option.disabled=!!byKey(k)&&k!==selected.key;
+    option.disabled=k!==selected.key&&!freeKey(k);
     select.add(option);
   }
   select.onchange=()=>{
-    const old=selected.key;mix?.stop(old);stopPreview();
+    const old=selected.key;mix?.stop(old);stopPreview();pending.delete(old);
     for(const n of notes)if(n.key===old)n.key=select.value;
     if(solo===old)solo=select.value;
     selected.key=select.value;
@@ -191,10 +204,10 @@ function drawKeys(){
   $('add-intro').hidden=!full||selected.id!=='minimum'||clips.some(c=>c.role==='opening');
   $('remove-cut').hidden=!selected.extra;
   $('bar').setAttribute('aria-label','Bar '+(bar+1)+' of '+bars+', follow playback');
-  $('add-cut').disabled=!full||clips.length>=keys.length;
+  $('add-cut').disabled=!full||![...keys].some(k=>freeKey(k));
 }
 function addClip(intro=false){
-  const key=[...keys].find(k=>!byKey(k));
+  const key=[...keys].find(k=>freeKey(k));
   if(!key||!full)return;
   const clip={...selected,job:null,key,extra:true,role:'cut '+(clips.filter(c=>c.id===selected.id).length+1)};
   if(intro){
@@ -221,7 +234,10 @@ function refresh(){
   for(const c of records){
     const el=$('record-'+c.id);if(!el)continue;
     pressed(el,c.id===selected.id);
-    el.querySelector('span').textContent=clipFor(c.id).key;
+    const item=clipFor(c.id);
+    el.querySelector('span').textContent=item.key;
+    el.title=item.key+' · '+tracks[c.id].title+' — '+item.role;
+    el.setAttribute('aria-label',el.title);
   }
   drawKeys();showPins();adjustments();grid();controls();
 }
@@ -232,7 +248,7 @@ function choose(clip){
   selected=clip;bank.set(clip.id,clip);
   if(!same)full=null;
   refresh();
-  wave.set(clip,full);$('add-cut').disabled=!full||clips.length>=keys.length;
+  wave.set(clip,full);$('add-cut').disabled=!full||![...keys].some(k=>freeKey(k));
   message('');
   if(same)return;
   const ticket=++loading;
@@ -243,7 +259,7 @@ function choose(clip){
     getSource(clip.id).then(audio=>{
       if(ticket!==loading||!active)return;
       full=audio;wave.set(clip,full);drawKeys();if(tab==='score')grid();else message('');
-      $('add-cut').disabled=!full||clips.length>=keys.length;
+      $('add-cut').disabled=!full||![...keys].some(k=>freeKey(k));
     }).catch(catchError);
   },150);
 }
@@ -475,7 +491,7 @@ $('undo').onclick=()=>{
   grid();controls();
 };
 $('clear').onclick=()=>{checkpoint();stop();notes=[];bar=0;bars=1;grid();controls();};
-let lastStep;
+let lastStep,playAfter=0;
 function showBeat(index){
   if(lastStep===index)return;
   const playingBar=Math.floor(index/16);
@@ -517,7 +533,7 @@ function start(time,fromBar=0){
   enable();stopPreview();
   skip.clear();firstPress=null;origin=time??audio.currentTime+.04;
   follow=true;pressed($('bar'),true);
-  next=16*fromBar;origin-=minStep()*next;running=true;controls();
+  playAfter=origin;next=16*fromBar;origin-=minStep()*next;running=true;controls();
   schedule();timer=setInterval(schedule,22);
 }
 function stop(){
@@ -595,12 +611,7 @@ $('project-file').onchange=async e=>{
     if(state.clips.some(c=>!clipFor(c.id))){
       message('Find the remaining records before opening this project.');return;
     }
-    const used=new Set(state.clips.map(c=>c.id));
-    for(const r of records)if(clipFor(r.id)&&!used.has(r.id)){
-      const key=[...keys].find(k=>!state.clips.some(c=>c.key===k));
-      if(!key)break;
-      state.clips.push({...initial(r),key});
-    }
+    addDiscoveries(state.clips);
     const name='Take '+(1+[...sessions.keys()].filter(k=>k.startsWith('Take ')).length);
     stop();message('Opening your project…');
     await restoreScore(state,()=>active&&version===projectVersion);
@@ -652,12 +663,13 @@ async function loadExample(example,play){
   const version=++projectVersion;
   stop();
   sessions.set(project,{clips,bank,notes,bars,bar,bpm,swing,matched,solo,history,selected});
-  project=name;
+  project=name;ridge.close();addDiscoveries(state.clips);
   ({clips,notes,bars,bpm,swing,bank=new Map(),bar=0,matched=false,solo=null,history=[]}=state);
   mix?.tempo(bpm);
   selected=null;repeat=false;pressed($('repeat'),false);
   drawRecords();examplesList();
   choose(state.selected||clips[0]);setTab('score');
+  if(example.ridge||notes.some(n=>n.ridge!=null&&n.key===selected.key))ridge.open();
   try{
     projectReady=Promise.all(clips.map(clip=>prepare(clip,matched)));
     await projectReady;
@@ -677,7 +689,7 @@ export function open(){
   if(active)return;
   resume=!$('song').paused;$('song').pause();
   toggleView(true);
-  for(const r of records)if((!r.place||journey.discovered(r.place))&&!clipFor(r.id))clips.push(initial(r));
+  addDiscoveries(clips);
   drawRecords();examplesList();
   const initialExample=firstVisit&&examples.find(e=>e.name.toLowerCase()===new URLSearchParams(location.search).get('play'));
   firstVisit=false;
@@ -694,6 +706,7 @@ export function open(){
 export function close(){
   if(!active)return;
   stop();ridge.close();cancelAnimationFrame(frame);mix?.disconnect();mix=null;
+  pulse=false;wave.head(null);$('audition').querySelector('span').textContent='▶';
   projectVersion++;menus();toggleView(false);showPins();
   unload();full=null;loading++;wave.set(null,null);
   if(resume)$('song').play().catch(()=>{});

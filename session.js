@@ -11,7 +11,7 @@ const limits={
 export function scoreFile({clips,notes,bars,bpm,swing,matched,solo,selected}){
   const rows=clips.map(c=>{
     const fields=Object.fromEntries(Object.keys(defaults).map(k=>[k,c[k]]));
-    return {...fields,id:c.id,key:c.key,start:c.start,length:c.length,extra:!!c.extra,full:!!c.raw};
+    return {...fields,id:c.id,key:c.key,start:c.start,length:c.length,extra:!!c.extra,opening:c.role==='opening',full:!!c.raw};
   });
   return JSON.stringify({landscape:1,clips:rows,notes,bars,bpm,swing,matched,solo,selected:selected.key});
 }
@@ -31,7 +31,7 @@ export function parseScore(text){
     if(!full)check(start>=record.start-.0001&&start+length<=record.start+record.length+.0001);
     if(!extra){check(!seen.has(id));seen.add(id);}
     keys.add(key);
-    const clip={...record,key,start,length,extra,role:extra?'cut '+key:record.role};
+    const clip={...record,key,start,length,extra,role:extra?(row.opening&&id==='minimum'?'opening':'cut '+key):record.role};
     for(const k of Object.keys(defaults)){
       check(limits[k]?bounded(row[k],...limits[k]):typeof row[k]==='boolean');
       clip[k]=row[k];
@@ -40,11 +40,13 @@ export function parseScore(text){
   });
   check(keys.has(selected)&&(solo==null||keys.has(solo)));
   check(clips.every(c=>seen.has(c.id)));
-  const phrase=notes.map(({key,step,pitch,level})=>{
+  check(records.every(r=>seen.has(r.id)||!keys.has(r.key)));
+  const phrase=notes.map(({key,step,pitch,level,ridge})=>{
     check(keys.has(key)&&Number.isInteger(step)&&bounded(step,0,bars*16-1));
     check(bounded(level,.1,1.4)&&Number.isInteger(pitch)&&bounded(pitch,-12,12));
     check(!steps.has(key+step));steps.add(key+step);
-    return {key,step,pitch,level};
+    check(ridge==null||ridge===0||ridge===1);
+    return {key,step,pitch,level,ridge};
   });
   return {clips,notes:phrase,bars,bpm,swing,matched,solo,selected:clips.find(c=>c.key===selected),
     full:clips.filter((_,i)=>rows[i].full)};

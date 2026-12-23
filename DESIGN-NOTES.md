@@ -1136,3 +1136,18 @@ is under consideration. The branch still stacks the two sections.
   matched the intended bars and sample rate. These are browser timing
   tests, not measurements of device speaker latency. Session score
   round trips use decoded audio, so compare PCM with a small tolerance.
+
+### Contour and project tests
+
+- /?play=contour opens a fourth piece in the ridge editor. Its Sweet Trip
+  melody follows the summit on bars 1 and 3 and the valley on bars 2 and
+  4. Note metadata remembers the traced landmark, so automatic bar
+  changes can show the right shape. Custom notes remain editable.
+- On a partially discovered page, a duplicate sample cannot take a key
+  reserved for another landmark. Opening the instrument starts neither
+  the player nor a backing track. The shared audition engine is created
+  only on a user gesture. The playhead waits for a fresh mixer on return.
+- The session and audio tests run with node --test tests/*.test.cjs.
+  They check example round trips, deliberate missing records, bar
+  timing, blank signal behavior, stereo alignment and speed vs. pitch.
+  Per-note tuples in patterns.js are ordered step, level, pitch.

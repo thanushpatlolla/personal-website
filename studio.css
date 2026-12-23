@@ -312,3 +312,13 @@
   #editor .edit-actions{gap:2px;}
   #cut-message{font-size:11px;}
 }
+#examples{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;text-align:center;line-height:1.2;font-size:14px;}
+#examples #intro{grid-column:1 / -1;}
+@media(min-width:761px){
+  #examples{width:100%;position:static;}
+  #tape:has(#examples:not([hidden])){bottom:2.5vh;}
+}
+@media(max-width:760px){
+  #examples{padding:0 3px;}
+  .sampling:has(#examples:not([hidden]))::after{height:320px;}
+}
