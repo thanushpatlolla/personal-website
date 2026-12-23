@@ -103,8 +103,6 @@
       windHint.removeAttribute('transform');windHint.querySelector('path').setAttribute('d',d);
     }
     const onLink=p&&readingHover&&paintedLink(p.x,p.y,m);
-    const loss=onLink?.id==='loss-paper'||(focus?.id==='loss-paper'&&focus.matches(':focus-visible'));
-    document.body.classList.toggle('reading-loss',loss);
     document.body.style.cursor=onClock?'grab':onTime||onLink?'pointer':'';
   }
   function overCopy(event){
@@ -264,15 +262,6 @@
     ctx.filter='none';
     const veil=ctx.createLinearGradient(0,0,0,H);veil.addColorStop(0,'#12212a30');veil.addColorStop(.5,'#10233318');veil.addColorStop(1,'#03151e85');
     ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
-    // Feather the sky behind the type in the landscape texture itself.
-    const {left,right,top,bottom}=readingBox;
-    ctx.save();
-    ctx.translate(left+(right-left)*.37,(top+bottom)/2);
-    ctx.scale((right-left)*1.03,(bottom-top)*1.14);
-    const sky=ctx.createRadialGradient(0,0,0,0,0,1);
-    sky.addColorStop(0,'#10233346');sky.addColorStop(.48,'#10233333');sky.addColorStop(1,'#10233300');
-    ctx.fillStyle=sky;ctx.fillRect(-1,-1,2,2);
-    ctx.restore();
     if(clockStyle==='ridge'&&clockBox){
       // Soft contact shadow follows the same terrain mesh as the watch.
       ctx.save();ctx.translate(clockBox.x+clockBox.size*.52,clockBox.y+clockBox.size*.67);
@@ -283,6 +272,7 @@
     }
     upload(sceneTexture,scene);
   }
+  let paintedFocus=false;
   function captureScene(){
     ctx.clearRect(0,0,W,H);
     if(W>760&&album.complete&&album.naturalWidth){
@@ -293,7 +283,8 @@
     paintText();
     for(const {svg,img} of icons){const b=svg.getBoundingClientRect();ctx.drawImage(img,b.left,b.top+scrollY,b.width,b.height);}
     const focus=document.activeElement;
-    if(focus&&!(W<=760&&focus.closest('#still,.music'))&&!focus.closest('.melt-ui,.hill-ui')&&focus.matches('a:focus-visible,#still:focus-visible,.music button:focus-visible')){
+    paintedFocus=focus&&!(W<=760&&focus.closest('#still,.music'))&&!focus.closest('.melt-ui,.hill-ui')&&focus.matches('a:focus-visible,#still:focus-visible,.music button:focus-visible');
+    if(paintedFocus){
       const b=focus.getBoundingClientRect();ctx.strokeStyle='#fff1c9';ctx.lineWidth=1;
       if(focus===still){
         ctx.beginPath();ctx.moveTo(b.left+12,b.bottom+scrollY-3);
@@ -412,6 +403,9 @@
     material.setMasks(masks);
     const tb=still.getBoundingClientRect();timeBounds=W<=760?null:{left:tb.left,right:tb.right,top:tb.top+scrollY,bottom:tb.bottom+scrollY};
     controlRegions=regions.map(([selector])=>{const b=document.querySelector(selector).getBoundingClientRect();return {left:b.left-16,right:b.right+16,top:b.top+scrollY-16,bottom:b.bottom+scrollY+16};});
+    // The navigation arrows protrude below the player. Allow for their height,
+    // new song titles, keyboard focus rings and texture filtering at the edges.
+    restrictTextGrid([readingBox,...controlRegions]);
     resetFluid();resetAmbient();geometryDirty=true;paintTerrain();captureScene();paintWatch();rebuilding=false;render(currentMelt());
   }
   const smooth=(a,b,x)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -443,6 +437,7 @@
     if(!fluidActive)return false;
     fluidTime+=dt;
     const viscosity=material.options.viscosity,damping=Math.exp(-material.options.damping/60);
+    const retention=Math.pow(.994,1/motionSettings.persistence);
     while(fluidTime>=1/60){
       let activity=0;
       for(let y=1;y<fluidH-1;y++)for(let x=1;x<FLUID_N-1;x++){
@@ -450,9 +445,9 @@
         const lap=a=>a[i-1]+a[i+1]+a[i-FLUID_N]+a[i+FLUID_N]-4*a[i];
         nextVX[i]=(velX[i]+lap(velX)*viscosity)*damping;
         nextVY[i]=(velY[i]+lap(velY)*viscosity)*damping;
-        nextX[i]=(dragX[i]+nextVX[i]/60+lap(dragX)*viscosity*.3235)*Math.pow(.994,1/motionSettings.persistence);
+        nextX[i]=(dragX[i]+nextVX[i]/60+lap(dragX)*viscosity*.3235)*retention;
         // Disturbed pigment continues a small downward creep as momentum dies.
-        nextY[i]=(dragY[i]+nextVY[i]/60+lap(dragY)*viscosity*.3235+Math.hypot(dragX[i],dragY[i])*.0006)*Math.pow(.994,1/motionSettings.persistence);
+        nextY[i]=(dragY[i]+nextVY[i]/60+lap(dragY)*viscosity*.3235+Math.hypot(dragX[i],dragY[i])*.0006)*retention;
         activity=Math.max(activity,Math.abs(nextX[i]),Math.abs(nextY[i]),Math.abs(nextVX[i])*.1,Math.abs(nextVY[i])*.1);
       }
       [velX,nextVX]=[nextVX,velX];[velY,nextVY]=[nextVY,velY];
@@ -498,11 +493,11 @@
     waveTime+=dt;mouseWaves=mouseWaves.filter(w=>waveTime-w.born<16&&(w.retired===undefined||waveTime-w.retired<.45));
     ambientTime+=dt*motionSettings.speed;ambientBlend+=(1-ambientBlend)*(1-Math.exp(-dt*2));
 
-    const copy=document.querySelector('.intro').getBoundingClientRect();
+    const copy=document.querySelector('.intro').getBoundingClientRect(),scroll=scrollY;
     for(let y=0;y<ambientH;y++)for(let x=0;x<AMBIENT_N;x++){
       const u=x/(AMBIENT_N-1),v=y/(ambientH-1),i=y*AMBIENT_N+x;
       const edge=smooth(0,.10,u)*smooth(0,.10,1-u)*smooth(0,.07,v)*smooth(0,.08,1-v);
-      const protection=1-.45*smooth(copy.left-60,copy.left,u*W)*(1-smooth(copy.right,copy.right+60,u*W))*smooth(copy.top+scrollY-60,copy.top+scrollY,v*H)*(1-smooth(copy.bottom+scrollY,copy.bottom+scrollY+60,v*H));
+      const protection=1-.45*smooth(copy.left-60,copy.left,u*W)*(1-smooth(copy.right,copy.right+60,u*W))*smooth(copy.top+scroll-60,copy.top+scroll,v*H)*(1-smooth(copy.bottom+scroll,copy.bottom+scroll+60,v*H));
       const copyWeight=(1-protection)/.45;
       const time=ambientTime*.10,fastTime=ambientTime*.20;
       const quiet=.53+.57*copyWeight;
@@ -551,7 +546,15 @@
   let baseMap=null;
   const dragA=new Float64Array(2),dragB=new Float64Array(2);
   function prepareBase(m){
-    if(baseMap&&baseMap.m===m&&baseMap.version===material.version&&baseMap.feelVersion===feel.version)return;
+    if(baseMap&&baseMap.version===material.version&&baseMap.feelVersion===feel.version){
+      if(baseMap.m===m)return;
+      if(baseMap.paint){
+        baseMap.paint(m,baseMap.data);
+        baseMap.type(m,baseMap.textData);
+        baseMap.m=m;
+        return;
+      }
+    }
     const nx=96,ny=Math.max(48,Math.min(144,Math.round(96*H/W)));
     const data=new Float32Array((nx+1)*(ny+1)*2),textData=new Float32Array(data.length);
     const photoHeight=photo.naturalHeight*Math.max(W/photo.naturalWidth,H/photo.naturalHeight);
@@ -559,12 +562,18 @@
     // Remove each column's shared ridge drift, not its vertical variation.
     // This leaves opposing pulls above/below the ridge instead of sinking land.
     const legacyShape=Object.values(feel.settings).some(s=>s.swirl===1&&s.sag===0&&s.drip===0&&s.settle===0);
+    if(!legacyShape){
+      const paint=feel.prepareGrid(nx,ny,'landscape'),type=feel.prepareGrid(nx,ny,'text');
+      paint(m,data);type(m,textData);
+      baseMap={nx,ny,data,textData,paint,type,m,version:material.version,feelVersion:feel.version};
+      return;
+    }
     const ridgeY=photoTop+photoHeight*.52;
     const ridgeDrift=Array.from({length:nx+1},(_,x)=>{
-      const px=x*W/nx;return legacyShape?material.map(px,ridgeY,m)[1]-ridgeY:0;
+      const px=x*W/nx;return material.map(px,ridgeY,m)[1]-ridgeY;
     });
     for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){
-      const px=x*W/nx,py=y*H/ny,p=legacyShape?material.map(px,py,m):[px,py],i=(y*(nx+1)+x)*2;
+      const px=x*W/nx,py=y*H/ny,p=material.map(px,py,m),i=(y*(nx+1)+x)*2;
       const photoY=(py-photoTop)/photoHeight,u=px/W,v=py/H;
       const ridgeWeight=smooth(.10,.40,photoY)*(1-smooth(.70,1,photoY));
       const edge=smooth(0,.10,u)*smooth(0,.10,1-u)*smooth(0,.08,v)*smooth(0,.08,1-v);
@@ -602,17 +611,21 @@
     return [x+(a[i]*(1-fx)+a[i+2]*fx)*(1-fy)+(a[i+stride]*(1-fx)+a[i+stride+2]*fx)*fy,
       y+(a[i+1]*(1-fx)+a[i+3]*fx)*(1-fy)+(a[i+stride+1]*(1-fx)+a[i+stride+3]*fx)*fy,1];
   }
-  function flow(x,y,m,kind='landscape'){
+  function flow(x,y,m,kind='landscape',strength){
     if(m===0)return [x,y,1];
     prepareBase(m);const p=basePoint(x,y,kind);
-    p[1]+=feel.settling(x,y,m,meltAge,kind);
+    p[1]+=feel.settling(x,y,m,meltAge,kind,strength);
     if(fluidActive){
       const beforeX=p[0],beforeY=p[1];
       const step=m/4;
       for(let i=0;i<4;i++){
         interaction(p[0],p[1],dragA);
+        // A stationary point samples the same velocity on every remaining step.
+        if(dragA[0]===0&&dragA[1]===0)break;
         interaction(p[0]+dragA[0]*step*.5,p[1]+dragA[1]*step*.5,dragB);
-        p[0]+=dragB[0]*step;p[1]+=dragB[1]*step;
+        const nextX=p[0]+dragB[0]*step,nextY=p[1]+dragB[1]*step;
+        if(nextX===p[0]&&nextY===p[1])break;
+        p[0]=nextX;p[1]=nextY;
       }
       let protection=0;
       for(const b of easterRegions)protection=Math.max(protection,Math.exp(-(((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2)));
@@ -743,13 +756,39 @@
     return {nx,ny,vertices,vb,ib,count:indices.length};
   }
   const sceneGrid=createGrid(128,112),textGrid=createGrid(128,112),watchGrid=createGrid(64,80);
+  // Keep the exact original UV grid and triangles wherever the text texture
+  // can contain ink. Empty cells need neither a draw nor a fluid simulation.
+  function restrictTextGrid(boxes){
+    const {nx,ny,ib}=textGrid;
+    const active=new Uint8Array((nx+1)*(ny+1)),indices=[];
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=i*W/nx,y=j*H/ny;
+      if(!boxes.some(b=>x+W/nx>=b.left-20&&x<=b.right+40&&y+H/ny>=b.top-40&&y<=b.bottom+60))continue;
+      const a=j*(nx+1)+i,b=a+nx+1;
+      active[a]=active[a+1]=active[b]=active[b+1]=1;
+      indices.push(a,b,a+1,a+1,b,b+1);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+    textGrid.count=indices.length;textGrid.active=active;
+  }
   let lastGeometryMelt=-1,lastTurn=-1,lastRecoil=-1;
   function mesh(tex,m,watchLayer,dirty,textLayer=false){
     const grid=watchLayer?watchGrid:textLayer?textGrid:sceneGrid,{nx,ny,vertices}=grid;
     gl.bindBuffer(gl.ARRAY_BUFFER,grid.vb);
     if(dirty){
+      const kind=textLayer?'text':'landscape';
+      // Only the fixed meshes can reuse material samples. The watch itself moves.
+      if(!watchLayer&&grid.version!==feel.version){
+        grid.strength=new Float64Array((nx+1)*(ny+1));
+        for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+          grid.strength[j*(nx+1)+i]=feel.settleStrength(i/nx*W,j/ny*H,kind);
+        }
+        grid.version=feel.version;
+      }
       let k=0;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-        const u=i/nx,v=j/ny,p=watchLayer?watchPoint(u,v,m):flow(u*W,v*H,m,textLayer?'text':'landscape');
+        if(textLayer&&!grid.active[j*(nx+1)+i]){k+=5;continue;}
+        const u=i/nx,v=j/ny,p=watchLayer?watchPoint(u,v,m):flow(u*W,v*H,m,kind,grid.strength[j*(nx+1)+i]);
         vertices[k++]=p[0]/W*2-1;vertices[k++]=1-p[1]/H*2;vertices[k++]=u;vertices[k++]=v;vertices[k++]=p[2];
       }
       gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices);
@@ -764,6 +803,10 @@
   function render(melt){
     root.style.setProperty('--melt',melt.toFixed(3));
     if(!ready||!clockBox)return;
+    if(pendingCopy){
+      pendingCopy=false;
+      if(W>760||document.activeElement?.closest('.intro')||paintedFocus)captureScene();
+    }
     const started=performance.now();centerCache=null;
     const dirty=geometryDirty||melt!==lastGeometryMelt;
     gl.clearColor(.035,.075,.09,1);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1074,9 +1117,18 @@
   }).catch(error=>{console.warn('Painting unavailable; readable HTML retained.',error);document.querySelector('.clock-area').hidden=true;still.hidden=true;});
   window.addEventListener('resize',resize);
   document.addEventListener('discoveryviewchange',()=>requestAnimationFrame(()=>render(currentMelt())));
-  document.addEventListener('musicchange',()=>{if(ready){if(W>760)captureScene();render(currentMelt());}});
+  // A track change can fire pause, playing, artwork and focus events in one
+  // frame. Upload the new lettering once, and reuse the normal render pass.
+  let pendingCopy=false;
+  function refreshCopy(){
+    if(!ready||pendingCopy)return;
+    pendingCopy=true;
+    // Paused scenes may have no animation frame scheduled.
+    requestAnimationFrame(()=>{if(pendingCopy)render(currentMelt());});
+  }
+  document.addEventListener('musicchange',refreshCopy);
   for(const event of ['focusin','focusout'])document.addEventListener(event,e=>{
-    if(ready&&e.target.closest('.intro,.music,#still')){captureScene();render(currentMelt());}
+    if(paintedFocus||e.target.matches('.intro a:focus-visible,.music button:focus-visible,#still:focus-visible'))refreshCopy();
   });
   surface.addEventListener('webglcontextlost',event=>{
     event.preventDefault();cancelAnimationFrame(frame);ready=false;

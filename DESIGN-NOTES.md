@@ -1062,3 +1062,23 @@ is under consideration. The branch still stacks the two sections.
   time to liquid-ready was about 6.8 to 1.6 seconds. These are local
   simulation results. Recheck with node --test tests/*.test.cjs and walk
   the six discoveries at phone and desktop widths before publishing.
+
+## Revision 194 · simplify discovery review and improve desktop response
+
+- Keep the numbered map and active-song glow. The counter ends at 6 / 6.
+  Retire angle IDs, hash restoration and sharing. Leave the sky at its
+  original brightness. The paper is linked only in the reading list.
+  Pausing stops the current song. Opening a discovery starts its song again.
+- Keep small downloads. Begin fetching a card preview on pointer entry or
+  focus, with a direct-tap fallback. Enlarging still loads the original.
+- Reuse the material calculations for a given viewport and preset. Only
+  update the progress-dependent factors. Keep all visible triangles at
+  the original resolution, skip empty text cells, and combine repeated
+  lettering updates within one frame. The clock and pointer settings stay
+  the same. Check the existing clock, motion and new material cache tests
+  with node --test tests/*.test.cjs.
+- In local Chrome at 1280 × 800 and 2x pixel density, a scripted pointer
+  pass ran at 44 fps on both production code and revision 193, then 60 fps
+  in two runs of revision 194. Timing depends on host load. Checks of the
+  WebGL output with a fixed clock and input sequence matched the previous
+  renderer with sky shading removed at 390, 810 and 1280 pixels wide.

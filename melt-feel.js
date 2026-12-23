@@ -38,11 +38,12 @@
       const detail=this.noise(x/(length*.57)+31.4,y/(length*.9)+17.2);
       return {mobility:.15+.85*smooth(.15,.85,.8*broad+.2*detail),side:this.noise(x/(length*1.3)+62,y/length+9)-.5,yield:.04+.20*(1-broad),unit:text?Math.min(400,unit):unit};
     }
-    displacement(x,y,dx,dy,m,kind){
+    // The material at a fixed coordinate is independent of clock progress.
+    displacementBasis(x,y,kind){
       const u=x/this.width,v=y/this.height,s=this.values(y,kind);
-      if(s.swirl===1&&s.sag===0&&s.drip===0&&s.settle===0)return [dx,dy];
+      if(s.swirl===1&&s.sag===0&&s.drip===0&&s.settle===0)return null;
       const edge=smooth(0,.10,u)*smooth(0,.10,1-u)*smooth(0,.20,v)*smooth(0,.24,1-v);
-      const wax=this.materialAt(x,y,kind),progress=m*(.65+.35*m);
+      const wax=this.materialAt(x,y,kind);
       // Immediate deformation without a yield threshold. Vertical
       // displacement is bounded, not multiplied by height within the material.
       const sag=wax.unit*.10*s.sag*(.25+.75*wax.mobility);
@@ -56,7 +57,32 @@
       const textLobe=Math.pow(.5+.5*Math.sin(x/43+y/190),2);
       // Increase height variation around the same mean descent.
       const hanging=kind==='text'?21.384*(.375+1.15*(textLobe-.375)):drips;
-      return [side*progress*edge,(Math.max(0,limit*Math.tanh((sag+run)/limit)*(kind==='text'?4.0392:1)-(kind==='text'?wax.unit*.06:0))+hanging)*progress*edge];
+      const down=Math.max(0,limit*Math.tanh((sag+run)/limit)*(kind==='text'?4.0392:1)-(kind==='text'?wax.unit*.06:0))+hanging;
+      return [side,down,edge];
+    }
+    progress(m){return m*(.65+.35*m);}
+    displacement(x,y,dx,dy,m,kind){
+      const basis=this.displacementBasis(x,y,kind);
+      if(!basis)return [dx,dy];
+      const [side,down,edge]=basis,progress=this.progress(m);
+      return [side*progress*edge,down*progress*edge];
+    }
+    // Preserve the multiplication order and round only at the original
+    // Float32 output. Legacy presets use the material field directly instead.
+    prepareGrid(nx,ny,kind){
+      const basis=new Float64Array((nx+1)*(ny+1)*3);
+      let i=0;
+      for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){
+        basis.set(this.displacementBasis(x*this.width/nx,y*this.height/ny,kind),i);
+        i+=3;
+      }
+      return (m,out)=>{
+        const progress=this.progress(m);
+        for(let i=0,j=0;i<basis.length;i+=3){
+          out[j++]=basis[i]*progress*basis[i+2];
+          out[j++]=basis[i+1]*progress*basis[i+2];
+        }
+      };
     }
     drift(x,y,m,time,kind){
       const u=x/this.width,v=y/this.height;
@@ -70,10 +96,14 @@
       return [amplitude*Math.sin(a)*Math.cos(b)+sky*Math.sin(fineA)*Math.cos(fineB),
         -amplitude*.72*Math.cos(a)*Math.sin(b)+sky*.9*Math.cos(fineA)*Math.sin(fineB)];
     }
-    settling(x,y,m,age,kind){
-      const u=x/this.width,v=y/this.height,s=this.values(y,kind),wax=this.materialAt(x,y,kind);
+    settleStrength(x,y,kind){
+      const s=this.values(y,kind),wax=this.materialAt(x,y,kind);
+      return (kind==='text'?4.0392:1)*wax.unit*.025*s.settle*wax.mobility;
+    }
+    settling(x,y,m,age,kind,strength=this.settleStrength(x,y,kind)){
+      const u=x/this.width,v=y/this.height;
       const edge=smooth(0,.10,u)*smooth(0,.10,1-u)*smooth(0,.20,v)*smooth(0,.24,1-v);
-      return (kind==='text'?4.0392:1)*wax.unit*.025*s.settle*wax.mobility*(1-Math.exp(-age/22))*edge*m;
+      return strength*(1-Math.exp(-age/22))*edge*m;
     }
 
   }

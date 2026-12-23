@@ -13,22 +13,13 @@
   if(hasCard){target.setAttribute('aria-expanded','false');target.setAttribute('aria-controls',config.id);}else target.setAttribute('aria-pressed','false');
   const outline=document.createElementNS(ns,'path');outline.classList.add('hill-outline');
   layer.append(target,outline);document.body.append(layer);
-  let hint,paperLink;
+  let hint;
   if(config.hint){
     hint=document.createElementNS(ns,'g');hint.classList.add('lake-hint');hint.setAttribute('aria-hidden','true');
     for(const [text,y] of [[config.hintLabel||'?',-25],['⌄',-16]]){
       const label=document.createElementNS(ns,'text');label.textContent=text;
       if(config.hintLabel&&text===config.hintLabel)label.style.fontSize='12px';
       label.setAttribute('y',y);label.setAttribute('text-anchor','middle');hint.append(label);
-    }
-    if(!hasCard){
-      // Once the ball lands, the caption is a second entrance to the paper.
-      paperLink=document.createElementNS(ns,'a');
-      paperLink.setAttribute('target','_blank');
-      paperLink.setAttribute('rel','noopener noreferrer');
-      paperLink.classList.add('minimum-paper');
-      const label=hint.firstChild;
-      hint.prepend(paperLink);paperLink.append(label);
     }
     layer.append(hint);
   }
@@ -43,6 +34,7 @@
     document.body.append(card);
     window.photoJourney.addFullscreen(card);
   }
+  const preview=hasCard&&window.photoJourney.preparePreview(card,target);
   const dot=document.createElementNS(ns,'circle');
   if(!hasCard){
     dot.setAttribute('r',3.5);dot.setAttribute('fill','#fff6da');
@@ -53,20 +45,14 @@
     if(value&&!window.photoJourney.open(config.id))return;
     open=value;
     if(open){
-      if(hasCard){
-        const img=card.querySelector('img');
-        if(!img.src)img.src=config.src.replace('/assets/','/assets/preview/').replace('.jpg','.webp');
-      }
+      if(hasCard)preview();
       config.action();
     }
     if(!hasCard){
       started=performance.now();
       target.setAttribute('aria-pressed',String(open));
       target.setAttribute('aria-label',open?'a local minimum':config.label);
-      paperLink.firstChild.textContent=open?'a local minimum':config.hintLabel;
-      hint.setAttribute('aria-hidden',String(!open));
-      if(open)paperLink.setAttribute('href',document.querySelector('#loss-paper').href);
-      else paperLink.removeAttribute('href');
+      hint.firstChild.textContent=open?'a local minimum':config.hintLabel;
       dot.style.opacity=open?'1':'0';
     }else{
       card.hidden=!open;
@@ -81,7 +67,7 @@
   target.addEventListener('focus',()=>{focused=true;});target.addEventListener('blur',()=>{focused=false;});
   if(hasCard)card.querySelector('.hill-close').addEventListener('click',()=>{show(false);target.focus({preventScroll:true});});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open&&!document.querySelector('#viewer').open){show(false);target.focus({preventScroll:true});}});
-  document.addEventListener('click',e=>{if(open&&!card.contains(e.target)&&e.target!==target&&!e.target.closest('#viewer,.minimum-paper'))show(false);},true);
+  document.addEventListener('click',e=>{if(open&&!card.contains(e.target)&&e.target!==target&&!e.target.closest('#viewer'))show(false);},true);
   function update(){
     const unlocked=window.photoJourney.canOpen(config.id);
     layer.style.display=unlocked&&!(config.id==='valley-hint'&&api.getState().clockStyle==='draped')?'':'none';
@@ -131,8 +117,7 @@
     const facePath=facePoints.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ');
     const revealed=window.photoJourney.showing(config.id);
     const reviewing=window.photoJourney.reviewing;
-    const paper=!hasCard&&document.body.classList.contains('reading-loss');
-    const highlighted=reviewing?revealed:hover||focused||paper;
+    const highlighted=reviewing?revealed:hover||focused;
     outline.setAttribute('d',path+' '+facePath);outline.style.opacity=highlighted||open?'1':'0';
     if(hint){
       const a=map(config.hint);
@@ -149,7 +134,7 @@
   // Paused terrain needs no resampling unless the control state changes.
   let lastFrame=-1,lastScroll=-1,lastActive;
   function tick(){
-    const frame=api.frame,active=hover||focused||window.photoJourney.reviewing||document.body.classList.contains('reading-loss');
+    const frame=api.frame,active=hover||focused||window.photoJourney.reviewing;
     if(lastFrame!==frame||lastScroll!==scrollY||lastActive!==active||
        (open&&!hasCard&&performance.now()-started<2100)){
       update();

@@ -113,8 +113,6 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 
 .lake-hint{fill:#eee8d9;font:15px Georgia,serif;pointer-events:none;opacity:0;transition:opacity .18s ease;}
 .lake-hint>text:last-child{font-size:16px;}
-.minimum-paper[href]{cursor:pointer;pointer-events:all;text-decoration:underline;text-underline-offset:3px;}
-.minimum-paper[href]:is(:hover,:focus-visible){fill:#ffdda2;}
 @media(prefers-reduced-motion:reduce){.lake-hint{transition:none;}}
 
 .hill-caption{height:32px;margin-top:-7px;box-sizing:border-box;padding:0 28px;color:#eee8d9;font:12px/18px Georgia,serif;text-align:center;display:grid;place-items:center;}
@@ -211,9 +209,6 @@ body:has(#viewer[open]) .hill-photo{visibility:hidden;}
 }
 
 /* Listening back in the order the landscape was found. */
-#share-order{border:none;background:transparent;cursor:pointer;width:40px;display:grid;place-items:center;filter:drop-shadow(0 1px 3px #0b202d88);}
-#share-order span,#share-order.copied svg{display:none;}
-#share-order.copied span{display:block;}
 body:has(#photo-count[aria-pressed="true"]) .hill-outline{stroke-width:1px;}
 body:has(.order-pin[data-place="clock-reward"]) #clock-cue{visibility:hidden;}
 body:has(.order-pin[data-place="clock-reward"]) #wind-hint path{stroke:#ddd1ba;stroke-width:1px;}

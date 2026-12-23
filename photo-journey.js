@@ -1,84 +1,29 @@
 /* The lake unlocks the clock. The order of the other discoveries is yours. */
 (() => {
-  // This order defines permanent links. Keep it independent of display text.
   const tracks={
     listener:'avalanches','valley-hint':'minimum','lake-song':'weird',
     'clock-reward':'daft','hill-photo':'valley','peak-photo':'peak'
   };
   const places=Object.keys(tracks);
   const discovered=new Set();
-  const canOpen=(id,seen=discovered)=>id!=='clock-reward'||seen.has('lake-song');
-  // 6!/2 routes, numbered clockwise from 0°. Only build this on completion or arrival via a link.
-  let routes;
-  function orders(){
-    if(routes)return routes;
-    routes=[];
-    function visit(path){
-      if(path.size===places.length){routes.push([...path]);return;}
-      for(const id of places){
-        if(path.has(id)||!canOpen(id,path))continue;
-        path.add(id);visit(path);path.delete(id);
-      }
-    }
-    visit(new Set());
-    return routes;
-  }
-
+  const canOpen=id=>id!=='clock-reward'||discovered.has('lake-song');
   const counter=document.querySelector('#photo-count');
   const count=counter.querySelector('span');
-  const share=document.querySelector('#share-order');
   const pins=new Map();
-  let reviewing=false,playing=null,degree=null;
+  let reviewing=false,playing=null;
   function review(value){
     if(reviewing===value)return;
     reviewing=value;
     counter.setAttribute('aria-pressed',String(value));
-    share.hidden=!value||degree===null;
     if(!value){
       for(const pin of pins.values())pin.remove();
       pins.clear();
     }
     document.dispatchEvent(new Event('discoveryviewchange'));
   }
-  function updateCount(){
-    counter.hidden=false;
-    count.textContent=degree===null?discovered.size+' / '+places.length:degree+'°';
-    counter.setAttribute('aria-label','Show discoveries, '+discovered.size+' of '+places.length+' found'+(degree===null?'':', '+degree+' degrees'));
-    document.dispatchEvent(new Event('discoverychange'));
-  }
-  function readOrder(){
-    const hash=window.location.hash;
-    if(!/^#(0|[1-9]\d{0,2})$/.test(hash))return;
-    const route=orders()[Number(hash.slice(1))];
-    if(!route)return;
-    degree=Number(hash.slice(1));
-    discovered.clear();
-    for(const id of route)discovered.add(id);
-    review(false);
-    updateCount();
-    document.dispatchEvent(new Event('orderloaded'));
-    review(true);
-  }
-  window.addEventListener('hashchange',readOrder);
-  readOrder();
-  let copied;
-  share.addEventListener('click',async()=>{
-    try{
-      const address=new URL(window.location.href);
-      address.hash=degree;
-      await navigator.clipboard.writeText(address.href);
-      share.classList.add('copied');
-      share.setAttribute('aria-label','Link copied');
-      clearTimeout(copied);
-      copied=setTimeout(()=>{
-        share.classList.remove('copied');
-        share.setAttribute('aria-label','Copy link to this discovery order');
-      },1800);
-    }catch{window.prompt('Copy this link',window.location.href);}
-  });
   counter.addEventListener('click',()=>review(!reviewing));
   document.addEventListener('click',event=>{
-    if(reviewing&&!counter.contains(event.target)&&!share.contains(event.target)&&
+    if(reviewing&&!counter.contains(event.target)&&
       !event.target.closest?.('.music,.order-pin'))review(false);
   },true);
   document.addEventListener('keydown',event=>{
@@ -99,7 +44,6 @@
   });
   window.photoJourney={
     canOpen,
-    get playlist(){return [...discovered].map(id=>tracks[id]);},
     discovered:id=>discovered.has(id),
     get reviewing(){return reviewing;},
     showing:id=>reviewing&&discovered.has(id),
@@ -135,12 +79,10 @@
       if(!canOpen(id))return false;
       if(places.includes(id)&&!discovered.has(id)){
         discovered.add(id);
-        if(discovered.size===places.length){
-          const order=[...discovered];
-          degree=orders().findIndex(route=>route.every((place,i)=>place===order[i]));
-          window.history.replaceState(window.history.state,'','#'+degree);
-        }
-        updateCount();
+        counter.hidden=false;
+        count.textContent=discovered.size+' / '+places.length;
+        counter.setAttribute('aria-label','Show discoveries, '+discovered.size+' of '+places.length+' found');
+        document.dispatchEvent(new Event('discoverychange'));
       }
       return true;
     },
@@ -150,6 +92,19 @@
       card.style.left=left+'px';
       card.style.top=Math.max(scrollY+12,Math.min(scrollY+innerHeight-ch-12,y-ch-15))+'px';
       card.style.setProperty('--caret-x',Math.max(14,Math.min(cw-14,x-left))+'px');
+    },
+    // Start only the small card image when a desktop visitor points at it.
+    // The same loader runs on direct taps and keyboard activation.
+    preparePreview(card,trigger){
+      const image=card.querySelector('img');
+      function load(){
+        if(image.src||!canOpen(card.id))return;
+        image.src=image.dataset.src||image.dataset.full.replace('/assets/','/assets/preview/').replace('.jpg','.webp');
+        image.decode().catch(()=>{}); // The browser can still display it after a deferred decode.
+      }
+      trigger.addEventListener('pointerenter',load);
+      trigger.addEventListener('focus',load);
+      return load;
     },
     addFullscreen(card){
       const button=document.createElement('button');

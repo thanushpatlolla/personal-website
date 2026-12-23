@@ -16,11 +16,11 @@
   document.body.append(card);
   window.photoJourney.addFullscreen(card);
   const clock=document.querySelector('#clock');
+  const preview=window.photoJourney.preparePreview(card,clock);
   const awaitingDiscovery=()=>window.photoJourney.canOpen(card.id)&&!window.photoJourney.discovered(card.id);
   function showPhoto(){
     if(!card.hidden||!window.photoJourney.open(card.id))return;
-    const photo=card.querySelector('img');
-    if(!photo.src)photo.src='/assets/preview/two-watches.webp';
+    preview();
     card.hidden=false;update();
     document.dispatchEvent(new Event('clockreward'));
   }

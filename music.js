@@ -12,18 +12,19 @@
     daft:{title:'One More Time',artist:'Daft Punk',src:'one-more-time.opus',cover:'discovery-cover.jpg',alt:'Discovery album cover',start:27.4}
   };
   let current='sweet',pending=false,request=0;
-  let discovered=['sweet'],mutedByUser=false;
+  const discovered=['sweet'];
   const controls=document.querySelector('.track-nav');
   const listener=document.querySelector('#listener');
   const pedal=document.querySelector('#pedal-photo');
   window.photoJourney.addFullscreen(pedal);
+  const previewPedal=window.photoJourney.preparePreview(pedal,listener);
   function neighbor(step){
     const index=discovered.indexOf(current);
     return discovered[(index+step+discovered.length)%discovered.length];
   }
   const buttons=[['previous',-1],['next',1]];
   for(const [id,step] of buttons){
-    document.getElementById(id).addEventListener('click',()=>{mutedByUser=false;select(neighbor(step),true);});
+    document.getElementById(id).addEventListener('click',()=>select(neighbor(step),true));
   }
   const listenerPick=()=>current==='avalanches'?'sweet':'avalanches';
   function updateNavigation(){
@@ -63,19 +64,18 @@
     listener.setAttribute('aria-expanded',String(open));
     updateListener();
     if(!open){cancelAnimationFrame(pedalFrame);return;}
-    const img=pedal.querySelector('img');
-    if(!img.src)img.src=img.dataset.src;
+    previewPedal();
     positionPedal();
     pedal.querySelector('.hill-close').focus({preventScroll:true});
   }
   listener.addEventListener('click',()=>{
     window.photoJourney.open('listener');
     showPedal(pedal.hidden);
-    select(listenerPick(),!mutedByUser);
+    select(listenerPick(),true);
   });
   document.addEventListener('pedalreplay',()=>{
     showPedal(true);
-    select('avalanches',!mutedByUser);
+    select('avalanches',true);
   });
   function dismissPedal(){
     showPedal(false);
@@ -124,24 +124,15 @@
     try{await audio.play();return ticket===request;}
     catch{if(ticket===request){sync();status.textContent='· retry playback';}return false;}
   }
-  function restore(){
-    audio.pause();
-    discovered=['sweet',...window.photoJourney.playlist];
-    select(discovered[1]);
-  }
-  document.addEventListener('orderloaded',restore);
-  if(window.photoJourney.playlist.length)restore();
-  window.playPeakSong=()=>select('peak',!mutedByUser);
-  window.playMinimumSong=()=>select('minimum',!mutedByUser);
+  window.playPeakSong=()=>select('peak',true);
+  window.playMinimumSong=()=>select('minimum',true);
   window.playSweetTrip=()=>select('sweet');
   updateNavigation();
-  window.playValleySong=()=>select('valley',!mutedByUser);
-  window.playLakeSong=()=>{document.dispatchEvent(new Event('lakeactivate'));return select('weird',!mutedByUser);};
-  document.addEventListener('clockreward',()=>select('daft',!mutedByUser));
+  window.playValleySong=()=>select('valley',true);
+  window.playLakeSong=()=>{document.dispatchEvent(new Event('lakeactivate'));return select('weird',true);};
+  document.addEventListener('clockreward',()=>select('daft',true));
   button.addEventListener('click',async()=>{
-    if(!audio.paused){mutedByUser=true;audio.pause();return;}
-    if(pending)return;
-    mutedByUser=false;pending=true;status.textContent='· loading';
+    if(pending)return;if(!audio.paused){audio.pause();return;}pending=true;status.textContent='· loading';
     try{if(audio.ended||audio.currentTime<tracks[current].start)audio.currentTime=tracks[current].start;await audio.play();}
     catch{sync();status.textContent='· retry playback';}finally{pending=false;}
   });
