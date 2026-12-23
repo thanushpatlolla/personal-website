@@ -1029,3 +1029,10 @@ is under consideration. The branch still stacks the two sections.
 - Confirmed alignment at five viewport sizes and checked the pedal frame,
   crop and interactions on desktop and touch. All 19 tests passed.
   The clock still unlocks from the lake. A new clue is under discussion.
+
+## Revision 192 · design preview
+
+- Use 5% white over the original charcoal for the pedal frame, caret
+  and enlarged view. Verified the colors and square crop at 1280, 390
+  and 320px. All 19 tests passed.
+- Keep the existing lake unlock. The timestamp concept was set aside.
