@@ -36,19 +36,21 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
-Production is revision 190 at 8d56e23. Cloudflare Workers Builds succeeded.
-The bio starts with “Right now”, the pedal uses a square charcoal frame,
-and the landscape captions are “moon”, “far away” and “an old game”.
-The first mobile checks caught mixed versions during rollout. Two later
-runs at 390, 320 and 1280px passed the bio, pedal crop, viewer, link
-target and playback checks. Browser HTML only differed from the release
-by the Cloudflare analytics script. All 19 regression tests passed.
+Production is at 1a6daf2. The bio ends with “what it could tell us about
+the world”. Release e9862d0 centered the turn label and set the pedal frame
+to 5% white over charcoal. The existing lake unlock remains in place.
+Verified the deployed HTML, CSS, scripts and photo assets. Live checks at
+1280, 390 and 320px confirmed the bio, label position, square frame and
+enlargement, links and song playback. All 19 regression tests passed.
 
 The user explicitly excluded the sampler. Keep it on `design/landscape-sampler`.
 Production serves identical HTML at / and /?play. The sampler script,
 stylesheet and a representative audio sample all returned 404.
 
 ## Earlier releases
+
+Revision 190 at 8d56e23 added the guitar pedal photo, updated the bio and
+set the landscape captions to “moon”, “far away” and “an old game”.
 
 Revision 186 at 35fb2e6 introduced the watch photo with separate caption
 and expand actions, plus repeat clock discovery after visiting the lake.
