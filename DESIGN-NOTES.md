@@ -911,3 +911,10 @@ machines learn” without a period. Verified two lines at 320–1512px.
 Snoopy’s Avalanches track cues at 8.607s, just before the second vocal
 attack near 8.62s in the current Opus file. Verified playback via Snoopy
 and song navigation on desktop and mobile.
+
+## Revision 180 · design/clock-and-discoveries
+
+Clockwise winding past maximum blur still changes the light. Releasing
+keeps that light and fades only the extra blur over at most 1.85 seconds.
+Reversing retraces the light without restoring blur that has already faded.
+Verified with pointer drags in Chrome and the 17-test suite.

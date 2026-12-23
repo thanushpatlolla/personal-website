@@ -18,15 +18,25 @@
   const DETENT=Math.PI/24;
   let windingGain=1, lightPhase=0, nightfall=0, defocus=0;
   const softLimit=1/6; // Half a turn of extra blur beyond the automatic melt.
-  // Keep the signed travel beyond either end of the melt range. Reversing
-  // unwinds that same stretch of daylight before it reaches the paint again.
   function advanceClock(turns){
-    const position=charge-defocus-lightPhase/(2*Math.PI);
-    const next=position-turns*windingGain/3;
+    let travel=turns*windingGain/3;
+    // Retrace the light first. Blur that faded between gestures stays gone.
+    let light=lightPhase/(2*Math.PI);
+    if(travel*light<0){
+      const reverse=Math.sign(travel)*Math.min(Math.abs(light),Math.abs(travel));
+      light+=reverse;
+      travel-=reverse;
+    }
+    const next=charge-defocus-travel;
     charge=Math.max(0,Math.min(1,next));
     defocus=Math.max(0,Math.min(softLimit,-next));
-    const surplus=charge-defocus-next;
-    lightPhase=Math.abs(surplus)<1e-9?0:surplus*2*Math.PI;
+    light+=charge-defocus-next;
+    lightPhase=Math.abs(light)<1e-9?0:light*2*Math.PI;
+  }
+  function settleClock(dt){
+    // Hold the chosen light, but always let the extra blur wear off.
+    if(lightPhase===0)charge=Math.max(0,charge-dt/5.5);
+    defocus=Math.max(0,defocus-dt*.09);
   }
   function ratchetStep(direction){
     windingOffset+=direction*92;
@@ -770,11 +780,7 @@
       if(motionDt>0&&advanceAmbient(motionDt)&&currentMelt()>.001)geometryDirty=true;
       heldFor=holding?heldFor+dt:0;
       if(holding&&heldFor>.55&&!gestureTurned)advanceClock(-dt*.65);
-      // Preserve the endpoint between gestures while the clock is changing the light.
-      if(!holding&&!keyWinding&&meltEnabled&&lightPhase===0){
-        charge=Math.max(0,charge-motionDt/5.5);
-        defocus=Math.max(0,defocus-dt*.09);
-      }
+      if(!holding&&!keyWinding&&meltEnabled)settleClock(dt);
       const targetNight=(1-Math.cos(lightPhase))*.5;
       if(Math.abs(targetNight-nightfall)>.0001){
         nightfall+=(targetNight-nightfall)*(1-Math.exp(-dt*9));

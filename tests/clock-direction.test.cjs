@@ -7,8 +7,9 @@ function clock(touch = false) {
   const state = { charge: 0 };
   vm.runInNewContext(src.slice(src.indexOf('  const DETENT='), src.indexOf('  function ratchetStep')) + `
     windingGain = ${touch ? 2 : 1};
-    this.turn = turns => {
+    this.turn = (turns, releasedSeconds = 0) => {
       advanceClock(turns);
+      if (releasedSeconds) settleClock(releasedSeconds);
       return { charge, defocus, night: (1 - Math.cos(lightPhase)) / 2 };
     };
   `, state);
@@ -70,4 +71,37 @@ test('equal and opposite detents retrace whole day cycles', () => {
   close(initial.night,0);
   close(initial.charge,0);
   close(initial.defocus,0);
+});
+
+test('releasing at dusk fades only the extra blur, even across gestures', () => {
+  for (const touch of [false,true]) {
+    const turn = clock(touch);
+    const gain = touch ? 2 : 1;
+    const dusk = turn(1.25/gain);
+    close(dusk.night,.5);
+    close(dusk.defocus,1/6);
+    const fading = turn(0,.75);
+    assert(fading.defocus>0 && fading.defocus<dusk.defocus);
+    close(fading.night,dusk.night);
+    const settled = turn(0,2);
+    close(settled.charge,0);
+    close(settled.defocus,0);
+    close(settled.night,dusk.night);
+    const reverse = turn(-.375/gain);
+    assert(reverse.night>0 && reverse.night<dusk.night);
+    close(reverse.defocus,0);
+    close(reverse.charge,0);
+    const day = turn(-.375/gain);
+    close(day.night,0);
+    close(day.defocus,0);
+    close(turn(-1.5/gain).charge,.5);
+  }
+});
+
+test('releasing on the clear side of night preserves both light and clarity', () => {
+  const turn = clock();
+  const state = turn(-3.75,3);
+  close(state.night,.5);
+  close(state.charge,1);
+  close(state.defocus,0);
 });
