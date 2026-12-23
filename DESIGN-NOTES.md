@@ -938,3 +938,31 @@ An optional local mockup puts Projects to the right of Stuff I think is
 cool at 940px and wider. It uses a 478px intro with a 214px left column
 and a 32px gap. The bio and social links span both columns. That layout
 is under consideration. The branch still stacks the two sections.
+
+## Landscape sampler sketch · design/landscape-sampler only
+
+Based on the approved revision 182. This is an experiment, separate from
+production. Serve this checkout on port 8767. Open / to discover sounds
+normally or /?play to open with all six keys ready. No autoplay.
+
+The record toggles the instrument. Opening it pauses the song and maps the
+discovered landmarks to A S D J K L. Click a caption, tap a spot or press
+a key. Notes can overlap. Repeating a key cuts its previous note with a
+short fade. Escape or a second record click returns to the song.
+The summit, hiking photo and computer room share captions with their keys.
+Caption changes are drafts. The clock photo keeps its congratulations link.
+
+Local sample cuts in seconds, measured from the starts of the site's Opus
+masters. Each file has a short attack fade, a tail fade and adjusted gain.
+
+| Key | Spot | Track | Start | Duration |
+| --- | --- | --- | ---: | ---: |
+| A | lake | Weird Fishes | 1.560 | 1.555 |
+| S | Snoopy | Can't Get Over Losing You | 8.607 | 3.250 |
+| D | summit | Nardis | 0.447 | 1.190 |
+| J | trail | Mysterons | 1.257 | 2.067 |
+| K | minimum | Movement 7 | 0.281 | 3.680 |
+| L | clock | One More Time | 30.340 | 1.468 |
+
+Verified the six shortcuts and mobile taps in the prefilled view, and
+the ordinary discovery, pause and resume path in Chrome at 1280 and 390px.

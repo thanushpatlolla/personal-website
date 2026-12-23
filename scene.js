@@ -71,6 +71,10 @@
       clockCue.setAttribute('x',(Math.min(...cueRim.map(p=>p[0]))+Math.max(...cueRim.map(p=>p[0])))/2);
       clockCue.setAttribute('y',Math.max(...cueRim.map(p=>p[1]))+24);
     }
+    if(window.photoJourney?.showing('clock-reward')&&cueRim.length){
+      const a=watchPoint(.47,.08,m);
+      window.sampler.forPlace('clock-reward').position(a[0]+clockBox.size*.29,a[1]-20);
+    }
     const p=hoverPointer,focus=document.activeElement;
     const pointerOnClock=p&&nearShape(boundary((u,v)=>watchPoint(u,v,m),.09,.01,.91,.99),p.x,p.y,24);
     if(p&&!pointerOnClock)clockHintDismissed=false;
@@ -759,6 +763,7 @@
     if(!listener.hidden){
       const scale=Math.max(W/photo.naturalWidth,H/photo.naturalHeight);
       const seat=flow(W/2-.065*photo.naturalWidth*scale,H/2+.049*photo.naturalHeight*scale,melt);
+      window.sampler.forPlace('listener').position(seat[0],seat[1]-60);
       listener.style.transform=`translate(${seat[0]}px,${seat[1]}px) translate(-59%,-99%)`;
     }
     lastGeometryMelt=melt;lastTurn=turn;lastRecoil=recoil;geometryDirty=false;

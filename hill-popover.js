@@ -6,9 +6,11 @@
   const music=document.querySelector('#music-toggle');
   function landmark(config){
   const hasCard=!!config.src;
+  const pad=window.sampler.forPlace(config.id);
   const ns='http://www.w3.org/2000/svg',layer=document.createElementNS(ns,'svg');
   layer.classList.add('hill-ui','hill-layer');layer.setAttribute('aria-label','Landscape photo');
   const target=document.createElementNS(ns,'path');target.classList.add('hill-target');
+  target.dataset.pad=config.id;
   target.setAttribute('tabindex','0');target.setAttribute('role','button');target.setAttribute('aria-label',hasCard?'Open '+config.label:config.label);
   if(hasCard){target.setAttribute('aria-expanded','false');target.setAttribute('aria-controls',config.id);}else target.setAttribute('aria-pressed','false');
   const outline=document.createElementNS(ns,'path');outline.classList.add('hill-outline');
@@ -26,11 +28,9 @@
   const card=document.createElement('aside');card.id=config.id;card.className='hill-ui hill-photo';card.hidden=true;
   card.setAttribute('role','dialog');card.setAttribute('aria-label',config.label);
   if(hasCard)card.innerHTML=`<button class="hill-close" aria-label="Close photograph" type="button">×</button><img src="${config.src}" alt="${config.alt}"><span class="hill-caret" aria-hidden="true"></span>`;
-  if(hasCard&&config.caption){
-    const caption=document.createElement('div');caption.className='hill-caption';caption.textContent=config.caption;
-    card.prepend(caption);card.classList.add('has-caption');
-  }
   if(hasCard){
+    const caption=document.createElement('div');caption.className='hill-caption';caption.textContent=pad.caption;
+    card.prepend(caption);card.classList.add('has-caption');
     document.body.append(card);
     window.photoJourney.addFullscreen(card);
   }
@@ -75,12 +75,13 @@
     // reachable at the edge of the frame. Keep the original routes on desktop.
     const pw=photo.naturalWidth*scale,ph=photo.naturalHeight*scale;
     const x=w/2+(config.hint[0]-.5)*pw,y=h/2+(config.hint[1]-.5)*ph;
-    let dx=0,dy=0;
+    let dx=0,dy=0,labelLeft=6;
     const saddle=config.id==='valley-hint'&&x>w-58;
     if(saddle){dx=(.519-config.hint[0])*pw;dy=-.011*ph;}
     if(config.id==='hill-photo'&&x>w-30){dx=(.475-config.hint[0])*pw;dy=.023*ph;}
     if(config.id==='lake-song'){
       const player=music.getBoundingClientRect();
+      if(w>760&&y>player.top+scrollY-30)labelLeft=player.right+12;
       dx=Math.max(0,43-x);
       dy=Math.min(0,h-35-y);
       if(y+dy>player.top+scrollY-30&&x<player.right+20){
@@ -115,9 +116,10 @@
     const facePath=facePoints.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ');
     const revealed=window.photoJourney.showing(config.id);
     const highlighted=hover||focused||revealed;
-    outline.setAttribute('d',path+' '+facePath);outline.style.opacity=highlighted||open?'1':'0';
+    outline.setAttribute('d',path+' '+facePath);outline.classList.toggle('sounding',pad.playing);outline.style.opacity=highlighted||open?'1':'0';
     if(hint){
       const a=map(config.hint);
+      if(revealed)pad.position(a[0],a[1]-8,labelLeft);
       hint.setAttribute('transform',`translate(${a[0]},${a[1]})`);
       hint.style.opacity=highlighted||(open&&!hasCard)?'1':touch.matches&&!open&&!window.photoJourney.reviewing?'.65':'0';
     }
@@ -133,13 +135,13 @@
   landmark({id:'valley-hint',action:()=>window.playMinimumSong(),label:'loss landscape?',hintLabel:'loss landscape?',hint:[.770,.558],
     ridge:[[.697,.547],[.717,.551],[.738,.556],[.756,.559],[.770,.558],[.786,.554],[.802,.547],[.817,.538],[.833,.528]],
     bottom:[[.825,.588],[.713,.590]]});
-  landmark({id:'lake-song',hitPadding:72,hint:[.343,.847],anchor:[.343,.847],caption:'time?',src:'/assets/lake-time.jpg',alt:'Vintage computers, game consoles and controllers scattered across a room',label:'time photograph and play Weird Fishes',action:()=>window.playLakeSong(),
+  landmark({id:'lake-song',hitPadding:72,hint:[.343,.847],anchor:[.343,.847],src:'/assets/lake-time.jpg',alt:'Vintage computers, game consoles and controllers scattered across a room',label:'time photograph and play Weird Fishes',action:()=>window.playLakeSong(),
     ridge:[[.300,.866],[.310,.860],[.322,.856],[.332,.850],[.343,.847],[.349,.852],[.359,.855],[.369,.862],[.380,.865]],
     bottom:[[.380,.886],[.300,.887]]});
-  landmark({id:'hill-photo',action:()=>window.playValleySong(),hint:[.725,.713],caption:'lake?',label:'hiking photograph',src:'/assets/hill-memory.jpg',alt:'Hikers following a trail through a green mountain valley',
+  landmark({id:'hill-photo',action:()=>window.playValleySong(),hint:[.725,.713],label:'hiking photograph',src:'/assets/hill-memory.jpg',alt:'Hikers following a trail through a green mountain valley',
     ridge:[[.695,.752],[.709,.731],[.716,.718],[.718,.706],[.722,.703],[.728,.706],[.736,.710],[.746,.710],[.759,.703],[.773,.695]],
     face:[[.682,.799],[.699,.787],[.717,.773],[.736,.760],[.755,.745],[.773,.730]],bottom:[[.775,.755],[.695,.79]],anchor:[.725,.713]});
-  landmark({id:'peak-photo',action:()=>window.playPeakSong(),caption:'forest?',hint:[.586,.529],label:'summit photograph',src:'/assets/peak-memory.jpg',alt:'The moon above a rocky summit with backpacks and weathered timbers',
+  landmark({id:'peak-photo',action:()=>window.playPeakSong(),hint:[.586,.529],label:'summit photograph',src:'/assets/peak-memory.jpg',alt:'The moon above a rocky summit with backpacks and weathered timbers',
     ridge:[[.497,.542],[.508,.547],[.522,.549],[.537,.547],[.551,.542],[.565,.536],[.574,.534],[.581,.528],[.586,.525],[.593,.529],[.601,.534],[.617,.537],[.638,.540]],
     bottom:[[.638,.590],[.510,.590]],anchor:[.586,.529]});
 })();
