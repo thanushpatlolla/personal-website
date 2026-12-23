@@ -41,6 +41,13 @@
       }
       return true;
     },
+    placeAbove(card,x,y){
+      const cw=card.offsetWidth,ch=card.offsetHeight;
+      const left=Math.max(12,Math.min(innerWidth-cw-12,x-cw/2));
+      card.style.left=left+'px';
+      card.style.top=Math.max(scrollY+12,Math.min(scrollY+innerHeight-ch-12,y-ch-15))+'px';
+      card.style.setProperty('--caret-x',Math.max(14,Math.min(cw-14,x-left))+'px');
+    },
     addFullscreen(card){
       const button=document.createElement('button');
       button.type='button';

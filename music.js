@@ -15,6 +15,8 @@
   const discovered=['sweet'];
   const controls=document.querySelector('.track-nav');
   const listener=document.querySelector('#listener');
+  const pedal=document.querySelector('#pedal-photo');
+  window.photoJourney.addFullscreen(pedal);
   function neighbor(step){
     const index=discovered.indexOf(current);
     return discovered[(index+step+discovered.length)%discovered.length];
@@ -33,16 +35,57 @@
     }
     const pick=tracks[listenerPick()];
     listener.title='♪ '+pick.artist+' — '+pick.title;
-    listener.setAttribute('aria-label','Play '+pick.title+' by '+pick.artist);
+    listener.setAttribute('aria-label','Guitar pedal photo and play '+pick.title+' by '+pick.artist);
+  }
+  let pedalFrame;
+  function positionPedal(){
+    if(pedal.hidden)return;
+    const b=listener.getBoundingClientRect();
+    // When scrolled down on a phone, keep Snoopy and both controls in view.
+    const beside=b.top<(pedal.classList.contains('beside')?300:280);
+    pedal.classList.toggle('beside',beside);
+    if(beside){
+      const left=Math.min(innerWidth-pedal.offsetWidth-12,b.right+22);
+      const counter=document.querySelector('#photo-count').getBoundingClientRect();
+      const margin=left+pedal.offsetWidth>counter.left?counter.bottom+8:12;
+      const top=Math.min(innerHeight-pedal.offsetHeight-12,Math.max(margin,b.top-pedal.offsetHeight/2));
+      pedal.style.left=left+'px';
+      pedal.style.top=scrollY+top+'px';
+      pedal.style.setProperty('--caret-y',Math.max(46,b.top+b.height/2-top)+'px');
+    }else{
+      pedal.style.setProperty('--image-room',Math.floor(b.top-82)+'px');
+      window.photoJourney.placeAbove(pedal,b.left+b.width/2,b.top+scrollY-8);
+    }
+    pedalFrame=requestAnimationFrame(positionPedal);
+  }
+  function showPedal(open){
+    pedal.hidden=!open;
+    listener.setAttribute('aria-expanded',String(open));
+    updateListener();
+    if(!open){cancelAnimationFrame(pedalFrame);return;}
+    positionPedal();
+    pedal.querySelector('.hill-close').focus({preventScroll:true});
   }
   listener.addEventListener('click',()=>{
     window.photoJourney.open('listener');
+    showPedal(pedal.hidden);
     select(listenerPick(),true);
   });
+  function dismissPedal(){
+    showPedal(false);
+    if(!listener.hidden)listener.focus({preventScroll:true});
+  }
+  pedal.querySelector('.hill-close').addEventListener('click',dismissPedal);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!pedal.hidden&&!document.querySelector('#viewer').open)dismissPedal();
+  });
+  document.addEventListener('click',e=>{
+    if(!pedal.hidden&&!e.target.closest('#pedal-photo,#listener,#viewer'))showPedal(false);
+  },true);
   function updateListener(){
     const revealed=window.photoJourney.showing('listener');
     listener.classList.toggle('revealed',revealed);
-    listener.hidden=!window.melting?.getState().ready||(!revealed&&(audio.paused||audio.ended));
+    listener.hidden=!window.melting?.getState().ready||(pedal.hidden&&!revealed&&(audio.paused||audio.ended));
   }
   document.addEventListener('discoveryviewchange',updateListener);
   function sync(){

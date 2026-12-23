@@ -122,10 +122,8 @@
       hint.style.opacity=highlighted||(open&&!hasCard)?'1':touch.matches&&!open&&!window.photoJourney.reviewing?'.65':'0';
     }
     if(open&&hasCard){
-      const a=map(config.anchor),cw=card.offsetWidth,ch=card.offsetHeight;
-      const left=Math.max(12,Math.min(w-cw-12,a[0]-cw/2));
-      card.style.left=left+'px';card.style.top=Math.max(scrollY+12,Math.min(scrollY+innerHeight-ch-12,a[1]-ch-15))+'px';
-      card.style.setProperty('--caret-x',Math.max(14,Math.min(cw-14,a[0]-left))+'px');
+      const [x,y]=map(config.anchor);
+      window.photoJourney.placeAbove(card,x,y);
     }
   }
   function tick(){if(!document.hidden)update();requestAnimationFrame(tick);}tick();
@@ -133,13 +131,13 @@
   landmark({id:'valley-hint',action:()=>window.playMinimumSong(),label:'loss landscape?',hintLabel:'loss landscape?',hint:[.770,.558],
     ridge:[[.697,.547],[.717,.551],[.738,.556],[.756,.559],[.770,.558],[.786,.554],[.802,.547],[.817,.538],[.833,.528]],
     bottom:[[.825,.588],[.713,.590]]});
-  landmark({id:'lake-song',hitPadding:72,hint:[.343,.847],anchor:[.343,.847],caption:'time?',src:'/assets/lake-time.jpg',alt:'Vintage computers, game consoles and controllers scattered across a room',label:'time photograph and play Weird Fishes',action:()=>window.playLakeSong(),
+  landmark({id:'lake-song',hitPadding:72,hint:[.343,.847],anchor:[.343,.847],caption:'an old game',src:'/assets/lake-time.jpg',alt:'Vintage computers, game consoles and controllers scattered across a room',label:'game consoles photograph and play Weird Fishes',action:()=>window.playLakeSong(),
     ridge:[[.300,.866],[.310,.860],[.322,.856],[.332,.850],[.343,.847],[.349,.852],[.359,.855],[.369,.862],[.380,.865]],
     bottom:[[.380,.886],[.300,.887]]});
-  landmark({id:'hill-photo',action:()=>window.playValleySong(),hint:[.725,.713],caption:'lake?',label:'hiking photograph',src:'/assets/hill-memory.jpg',alt:'Hikers following a trail through a green mountain valley',
+  landmark({id:'hill-photo',action:()=>window.playValleySong(),hint:[.725,.713],caption:'the others',label:'hiking photograph',src:'/assets/hill-memory.jpg',alt:'Hikers following a trail through a green mountain valley',
     ridge:[[.695,.752],[.709,.731],[.716,.718],[.718,.706],[.722,.703],[.728,.706],[.736,.710],[.746,.710],[.759,.703],[.773,.695]],
     face:[[.682,.799],[.699,.787],[.717,.773],[.736,.760],[.755,.745],[.773,.730]],bottom:[[.775,.755],[.695,.79]],anchor:[.725,.713]});
-  landmark({id:'peak-photo',action:()=>window.playPeakSong(),caption:'forest?',hint:[.586,.529],label:'summit photograph',src:'/assets/peak-memory.jpg',alt:'The moon above a rocky summit with backpacks and weathered timbers',
+  landmark({id:'peak-photo',action:()=>window.playPeakSong(),caption:'moon',hint:[.586,.529],label:'summit photograph',src:'/assets/peak-memory.jpg',alt:'The moon above a rocky summit with backpacks and weathered timbers',
     ridge:[[.497,.542],[.508,.547],[.522,.549],[.537,.547],[.551,.542],[.565,.536],[.574,.534],[.581,.528],[.586,.525],[.593,.529],[.601,.534],[.617,.537],[.638,.540]],
     bottom:[[.638,.590],[.510,.590]],anchor:[.586,.529]});
 })();

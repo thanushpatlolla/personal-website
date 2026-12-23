@@ -984,3 +984,17 @@ is under consideration. The branch still stacks the two sections.
 - Verified repeat opens, unchanged count, framed photo and caption link
   at 1280, 390 and 320px. Checked mouse drag and hold with another song
   playing. All 19 tests passed, including the new reopen regression.
+
+## Revision 187 · design preview
+
+- Summit is “moon”, lake is “an old game”, and the tentative hikers
+  caption is “the others”. The lake still unlocks the clock as in 186.
+- Snoopy keeps his dance and existing song switch. Clicking also toggles
+  a photo of the breadboard pedal. The linked caption opens Fuzz Face
+  in both views. The card sits above Snoopy or beside him when space
+  is short. Snoopy counts once among the six discoveries.
+- The short “I think a lot about deep learning” bio is a draft. Wording
+  that includes compute is under discussion. No production approval yet.
+- Checked the pedal, link target, framed viewer, dismissal and playback
+  at 1280, 390, 320, 1024 and 844px, plus landscape captions on desktop
+  and phone. All 19 regression tests passed.
