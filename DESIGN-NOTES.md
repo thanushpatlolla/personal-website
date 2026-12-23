@@ -1009,3 +1009,13 @@ is under consideration. The branch still stacks the two sections.
 - Verified square dimensions and matching frame backgrounds in the card
   and viewer at 1280, 1024, 844, 390 and 320px, plus links, dismissal
   and song switching. All 19 regression tests passed.
+
+## Revision 190 · approved
+
+- Finalized the hikers’ charcoal frame and square pedal crop from 189.
+  The bio begins “Right now, I'm thinking about deep learning” and ends
+  “what it might tell us about the world”, with no terminal period.
+- Summit, hikers and lake captions are “moon”, “far away” and “an old game”.
+  The clock discovery and the melt settings remain as in 186.
+- All 19 tests passed. Checked the bio, Snoopy, pedal and framed viewer
+  at 1280, 390, 320, 1024 and 844px. Keep the sampler separate.
