@@ -84,3 +84,13 @@ Revision170: Load unmelted and immediately animate into melted state; reduced-mo
 Revision171: Releasing the clock after winding immediately resumes melting, including full winding. Approved for production.
 
 Revision172: Winding takes50% longer; desktop3 turns and touch1.5 turns. Approved2026-11-26.
+
+## Revision 194 · published 2026-12-23
+
+Production commit `0971d64` keeps the numbered 6 / 6 review, normal sky,
+discovery playback and smaller downloads. The sampler remains separate.
+Cloudflare Workers Builds succeeded. Verified the live HTML, all seven
+versioned styles/scripts and seven new images against the release files.
+One mobile check during rollout fetched the watch photo early. Three
+subsequent desktop and mobile runs passed the initial download, first
+discovery, playback, counter and review checks.
