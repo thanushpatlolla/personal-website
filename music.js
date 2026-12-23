@@ -42,7 +42,7 @@
     if(pedal.hidden)return;
     const b=listener.getBoundingClientRect();
     // When scrolled down on a phone, keep Snoopy and both controls in view.
-    const beside=b.top<(pedal.classList.contains('beside')?300:280);
+    const beside=b.top<(pedal.classList.contains('beside')?250:230);
     pedal.classList.toggle('beside',beside);
     if(beside){
       const left=Math.min(innerWidth-pedal.offsetWidth-12,b.right+22);

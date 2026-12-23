@@ -998,3 +998,14 @@ is under consideration. The branch still stacks the two sections.
 - Checked the pedal, link target, framed viewer, dismissal and playback
   at 1280, 390, 320, 1024 and 844px, plus landscape captions on desktop
   and phone. All 19 regression tests passed.
+
+## Revision 189 · design preview
+
+- Hikers caption is “far away”. The pedal uses a square, bottom-weighted
+  CSS crop at both sizes, keeping the original photograph intact.
+- The preview uses the hikers’ charcoal frame with a pale blue caption
+  link. Dark green and cream were also previewed. The frame choice and
+  production release are pending. Bio and clock are unchanged from 187.
+- Verified square dimensions and matching frame backgrounds in the card
+  and viewer at 1280, 1024, 844, 390 and 320px, plus links, dismissal
+  and song switching. All 19 regression tests passed.

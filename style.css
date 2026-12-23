@@ -100,13 +100,16 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 :is(.hill-close,.hill-expand):active{border-color:#575953 #f4f4ef #f4f4ef #575953;box-shadow:none;padding:0;}
 :is(.hill-close,.hill-expand):focus-visible{outline:1px dotted #171917;outline-offset:-5px;}
 
-#peak-photo,#clock-reward,#pedal-photo,#viewer:is([data-photo="peak-photo"],[data-photo="clock-reward"],[data-photo="pedal-photo"]){background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
-#pedal-photo{width:clamp(164px,23svh,206px);}
-#pedal-photo:not(.beside){max-width:max(164px,calc(16px + var(--image-room)*1028/1828));}
-#pedal-photo:not(.beside) img{max-height:min(55svh,var(--image-room));}
-#pedal-photo.beside .hill-caret{left:-9px;top:var(--caret-y);bottom:auto;transform:translateY(-50%) rotate(45deg);}
+#peak-photo,#clock-reward,#viewer:is([data-photo="peak-photo"],[data-photo="clock-reward"]){background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
+#peak-photo .hill-caret{background:#d4d6d4;border-color:#d4d6d4;}
+
+#pedal-photo{width:min(222px,calc(55svh + 16px));}
+#pedal-photo:not(.beside){max-width:calc(var(--image-room) + 16px);}
+#pedal-photo.beside{max-width:clamp(164px,23svh,206px);}
+#pedal-photo.beside .hill-caret{left:-9px;top:var(--caret-y);bottom:auto;transform:translateY(-50%) rotate(135deg);}
 #pedal-photo img{position:relative;z-index:1;}
-#peak-photo .hill-caret,#pedal-photo .hill-caret{background:#d4d6d4;border-color:#d4d6d4;}
+/* Keep the circuit and jack in the same square crop at both sizes. */
+#pedal-photo img,#viewer[data-photo="pedal-photo"] img{aspect-ratio:1;object-fit:cover;object-position:50% 83%;}
 
 .lake-hint{fill:#eee8d9;font:15px Georgia,serif;pointer-events:none;opacity:0;transition:opacity .18s ease;}
 .lake-hint text:last-child{font-size:16px;}
@@ -131,6 +134,7 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 .clock-clue .lake-hint{fill:#eee8d9;}
 
 .hill-caption a{color:#0000ee;text-decoration:underline;text-underline-offset:2px;padding:1px 3px;}
+:where(#pedal-photo,#viewer[data-photo="pedal-photo"]) .hill-caption a{color:#bdccff;}
 .hill-caption a:hover,.hill-caption a:focus-visible{color:#fff;background:#000080;outline:1px dotted #fff;outline-offset:-2px;}
 
 @media(max-width:760px){body[data-clock="draped"] .intro{margin-top:48px;}}
