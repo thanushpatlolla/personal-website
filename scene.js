@@ -14,33 +14,35 @@
   let paused = motion.matches, energy = 1, charge = 1, holding = false, angle = null;
   let meltEnabled=!motion.matches,meltAge=0,clockGesture=null;
   let heldFor=0, ratchet=0, turn=0, recoil=0, lastKey=0, gestureCenter=null, gestureTurned=false;
-  let windingOffset=0,keyWinding=false;
   const DETENT=Math.PI/24;
-  let windingGain=1, lightPhase=0, nightfall=0, defocus=0;
+  const secondsPerTurn=3*3600,secondsPerMelt=3*secondsPerTurn,day=24*3600;
+  let windingOffset=0,keyWinding=false;
+  let windingGain=1,lightSeconds=0,nightfall=0,defocus=0;
   const softLimit=1/6; // Half a turn of extra blur beyond the automatic melt.
+  const nightAmount=()=>(1-Math.cos(2*Math.PI*lightSeconds/day))*.5;
   function advanceClock(turns){
-    let travel=turns*windingGain/3;
+    // One shared time scale for hand movement and the sky, including touch and hold.
+    let seconds=turns*windingGain*secondsPerTurn;
+    windingOffset+=seconds;
     // Retrace the light first. Blur that faded between gestures stays gone.
-    let light=lightPhase/(2*Math.PI);
-    if(travel*light<0){
-      const reverse=Math.sign(travel)*Math.min(Math.abs(light),Math.abs(travel));
-      light+=reverse;
-      travel-=reverse;
+    if(seconds*lightSeconds<0){
+      const reverse=Math.sign(seconds)*Math.min(Math.abs(lightSeconds),Math.abs(seconds));
+      lightSeconds+=reverse;
+      seconds-=reverse;
     }
-    const next=charge-defocus-travel;
+    const next=charge-defocus-seconds/secondsPerMelt;
     charge=Math.max(0,Math.min(1,next));
     defocus=Math.max(0,Math.min(softLimit,-next));
-    light+=charge-defocus-next;
-    lightPhase=Math.abs(light)<1e-9?0:light*2*Math.PI;
+    // Only time beyond the clear or blurred endpoints changes the light.
+    lightSeconds+=(charge-defocus-next)*secondsPerMelt;
+    if(Math.abs(lightSeconds)<1e-6)lightSeconds=0;
   }
   function settleClock(dt){
-    // Hold the chosen light, but always let the extra blur wear off.
-    if(lightPhase===0)charge=Math.max(0,charge-dt/5.5);
+    // Return to the standard melt from either side without moving the sky.
+    charge=Math.max(0,charge-dt/5.5);
     defocus=Math.max(0,defocus-dt*.09);
   }
   function ratchetStep(direction){
-    windingOffset+=direction*92;
-    handTime=localClockSeconds()+windingOffset;
     advanceClock(direction/48);
     turn=Math.max(-.55,Math.min(.55,turn+direction*.035));
     recoil=direction*.018;
@@ -286,7 +288,7 @@
       const dial=[[.53,.34],[.64,.40],[.72,.36],[.82,.35],[.76,.46],[.65,.61],[.535,.67],[.39,.58],[.27,.52],[.21,.45],[.355,.40],[.45,.34]];
       const center=[.53,.47];
       for(const [hour,length,width,color] of [[handTime/3600%12,.58,4,'#28333b'],[handTime/300%12,.85,2.7,'#27323a'],[(Math.floor(handTime)%60)/5,.94,2.5,'#bc593b']]){
-        const h=(hour+12)%12,a=dial[Math.floor(h)],b=dial[(Math.floor(h)+1)%12],t=h%1;
+        const h=((hour%12)+12)%12,a=dial[Math.floor(h)],b=dial[(Math.floor(h)+1)%12],t=h%1;
         const end=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
         brush.strokeStyle=color;brush.lineWidth=width;brush.lineCap='round';brush.beginPath();brush.moveTo(center[0]*900,center[1]*300);brush.lineTo((center[0]+(end[0]-center[0])*length)*900,(center[1]+(end[1]-center[1])*length)*300);brush.stroke();
       }
@@ -768,7 +770,6 @@
   let lastSecond=-1, previousMelt=-1;
   function update(now){
     const dt=Math.min(.15,(now-(last||now))/1000);last=now;
-    if(!paused)handTime=localClockSeconds()+((holding||keyWinding)?windingOffset:0);
     if(pauseTween){
       pauseTween.progress=Math.min(1,pauseTween.progress+dt/3);geometryDirty=true;
       if(pauseTween.progress===1){pauseTween=null;charge=energy=1;resetFluid();resetAmbient();}
@@ -779,9 +780,10 @@
       if(motionDt>0&&advanceFluid(motionDt))geometryDirty=true;
       if(motionDt>0&&advanceAmbient(motionDt)&&currentMelt()>.001)geometryDirty=true;
       heldFor=holding?heldFor+dt:0;
-      if(holding&&heldFor>.55&&!gestureTurned)advanceClock(-dt*.65);
+      if(holding&&heldFor>.42&&!gestureTurned)advanceClock(-dt*.8);
+      handTime=localClockSeconds()+((holding||keyWinding)?windingOffset:0);
       if(!holding&&!keyWinding&&meltEnabled)settleClock(dt);
-      const targetNight=(1-Math.cos(lightPhase))*.5;
+      const targetNight=nightAmount();
       if(Math.abs(targetNight-nightfall)>.0001){
         nightfall+=(targetNight-nightfall)*(1-Math.exp(-dt*9));
         geometryDirty=true;
@@ -847,12 +849,12 @@
     note.textContent = 'turning back time';
   }
   function beginMelting(){
-    lightPhase=0;manualMelt=null;meltEnabled=true;
+    lightSeconds=0;manualMelt=null;meltEnabled=true;
     if(paused)setPaused(false);
     geometryDirty=true;refreshTimeControl();start();
   }
   function showClear(){
-    lightPhase=0;meltEnabled=false;manualMelt=null;pauseTween=null;
+    lightSeconds=0;meltEnabled=false;manualMelt=null;pauseTween=null;
     defocus=0;charge=energy=1;meltAge=0;resetFluid();resetAmbient();geometryDirty=true;refreshTimeControl();
     if(paused&&!motion.matches)setPaused(false);else {render(0);start();}
   }

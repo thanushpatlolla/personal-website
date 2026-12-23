@@ -23,7 +23,7 @@
   const canOpen=id=>id!=='clock-reward'||discovered.has('lake-song');
 
   viewer.addEventListener('click',event=>{
-    if(event.target!==image)viewer.close();
+    if(event.target===viewer||event.target.closest('.hill-close'))viewer.close();
   });
   window.photoJourney={
     canOpen,
@@ -40,13 +40,16 @@
       }
       return true;
     },
-    addFullscreen(card){
-      const button=document.createElement('button');
-      button.type='button';
+    addFullscreen(card,video){
+      const button=video?video.cloneNode(false):document.createElement('button');
+      if(!video)button.type='button';
       button.className='hill-expand';
-      button.setAttribute('aria-label','View photograph full screen');
+      button.setAttribute('aria-label',video?'Open congratulations video on YouTube':'Enlarge photograph');
+      if(video)button.title='Open video on YouTube';
       button.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6V1H6 M10 1H15V6 M15 10V15H10 M6 15H1V10"/></svg>';
-      button.addEventListener('click',()=>{
+      if(!video)button.addEventListener('click',()=>{
+        viewer.dataset.photo=card.id;
+        viewer.querySelector('.hill-caption').textContent=card.querySelector('.hill-caption').textContent;
         const photo=card.querySelector('img');
         image.src=photo.src;
         image.alt=photo.alt;

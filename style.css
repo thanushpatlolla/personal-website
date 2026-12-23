@@ -100,7 +100,7 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 :is(.hill-close,.hill-expand):active{border-color:#575953 #f4f4ef #f4f4ef #575953;box-shadow:none;padding:0;}
 :is(.hill-close,.hill-expand):focus-visible{outline:1px dotted #171917;outline-offset:-5px;}
 
-#peak-photo{background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
+#peak-photo,#viewer[data-photo="peak-photo"]{background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
 #peak-photo .hill-caret{background:#d4d6d4;border-color:#d4d6d4;}
 
 .lake-hint{fill:#eee8d9;font:15px Georgia,serif;pointer-events:none;opacity:0;transition:opacity .18s ease;}
@@ -109,9 +109,9 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 
 .hill-caption{height:32px;margin-top:-7px;box-sizing:border-box;padding:0 28px;color:#eee8d9;font:12px/18px Georgia,serif;text-align:center;display:grid;place-items:center;}
 
-#peak-photo .hill-caption{color:#243638;}
+#peak-photo .hill-caption,#viewer[data-photo="peak-photo"] .hill-caption{color:#243638;}
 
-#lake-song{background:#1d2e3c;border-color:#1d2e3c;}
+#lake-song,#viewer[data-photo="lake-song"]{background:#1d2e3c;border-color:#1d2e3c;}
 #lake-song .hill-caret{background:#1d2e3c;border-color:#1d2e3c;}
 
 .clock-clue{position:absolute;inset:0 auto auto 0;width:100%;z-index:11;pointer-events:none;overflow:visible;}
@@ -147,11 +147,19 @@ body[data-clock="draped"] #clock>img{transform:none;filter:none;}
 #photo-count svg{filter:drop-shadow(0 1px 3px #0b202d55);}
 #photo-count:is(:hover,:focus-visible,[aria-pressed="true"]) span{text-decoration:underline;text-underline-offset:4px;}
 @media(max-width:1000px){#photo-count{top:max(4px,env(safe-area-inset-top));}}
-#viewer{margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#080d10;border:none;padding:0;overflow:hidden;}
-#viewer::backdrop{background:#080d10;}
-#viewer img{display:block;width:100%;height:100%;object-fit:contain;}
-#viewer .hill-close{width:36px;height:36px;top:max(18px,env(safe-area-inset-top));right:18px;font-size:24px;}
+#viewer{
+  --gap:clamp(14px,4vmin,48px);--mat:clamp(7px,1.2vmin,12px);--bar:44px;
+  margin:auto;width:fit-content;height:fit-content;max-width:none;max-height:none;
+  background:#1b1b1a;border:1px solid #141a17;padding:0 var(--mat) var(--mat);
+  box-shadow:0 12px 42px #0006;color:var(--ink);overflow:hidden;
+}
+#viewer::backdrop{background:#08101966;}
+#viewer .hill-caption{height:var(--bar);margin:0;padding:0 34px;font-size:14px;}
+#viewer img{display:block;width:auto;height:auto;max-width:calc(100vw - 2 * (var(--gap) + var(--mat) + 1px));
+  max-height:calc(100dvh - 2 * var(--gap) - var(--bar) - var(--mat) - 2px);}
+#viewer .hill-close{width:30px;height:30px;top:6px;right:var(--mat);font-size:22px;}
 html:has(#viewer[open]){overflow:hidden;}
+body:has(#viewer[open]) .hill-photo{visibility:hidden;}
 .track-nav{position:absolute;display:flex;pointer-events:auto;top:100%;left:-2px;}
 .track-nav button{font:24px/1 Georgia,serif;background:none;border:none;width:32px;height:44px;opacity:.78;cursor:pointer;}
 .track-nav button:hover{opacity:1;}
