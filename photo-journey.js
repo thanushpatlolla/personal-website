@@ -32,7 +32,8 @@
   const viewer=document.querySelector('#viewer');
   const image=viewer.querySelector('img');
   function keepClearOfPlayer(pin,y){
-    pin.style.visibility=innerWidth<=760&&y-scrollY>innerHeight-68?'hidden':'';
+    const edge=window.photoJourney.sampling?165:68;
+    pin.style.visibility=innerWidth<=760&&y-scrollY>innerHeight-edge?'hidden':'';
   }
   function updateScroll(){
     document.body.classList.toggle('past-clock',scrollY>102);

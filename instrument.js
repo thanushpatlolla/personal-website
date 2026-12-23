@@ -76,14 +76,14 @@ export function slice(audio,start,length){
   return Array.from({length:audio.numberOfChannels},(_,i)=>audio.getChannelData(i).slice(at,end));
 }
 export function prepare(clip,match){
-  const {pitch,speed,reverse,id,raw}=clip;
+  const {pitch,speed,reverse,id,raw,start,length}=clip;
   const previous=clip.job;
-  const signature=[pitch,speed,reverse,match].join('/');
+  const signature=[pitch,speed,reverse,match,start,length].join('/');
   if(previous&&previous.raw===raw && previous.signature===signature)return previous.task;
   const job={signature,raw};
   clip.job=job;
   job.task=(async()=>{
-    const samples=raw?raw.map(x=>x.slice()):slice(await preview(id),0,original(id).length);
+    const samples=raw?raw.map(x=>x.slice()):slice(await preview(id),Math.max(0,start-original(id).start),length);
     if(reverse)for(const channel of samples)channel.reverse();
     const {data,ratio,gain,shift}=await process({samples,match,pitch,speed,drums:id==='weird'});
     const buffer=new AudioBuffer({length:data[0].length,numberOfChannels:data.length,sampleRate:rate});

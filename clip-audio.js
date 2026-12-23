@@ -26,6 +26,7 @@ function matchPitch(channels){
       if(v>power[note-1]&&v>=power[note+1])chroma[note%12]+=v;
     }
   }
+  if(!chroma.some(v=>v>1e-6))return 0;
   const profile=[1,-.85,.55,-.75,.83,.42,-.72,.94,-.73,.76,-.69,.45];
   let best=-Infinity,shift=0;
   for(let s=-6;s<=5;s++){

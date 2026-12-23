@@ -10,6 +10,10 @@
   layer.classList.add('hill-ui','hill-layer');layer.setAttribute('aria-label','Landscape photo');
   const target=document.createElementNS(ns,'path');target.classList.add('hill-target');
   target.dataset.place=config.id;
+  if(['valley-hint','peak-photo'].includes(config.id)){
+    // Expose the same survey points to the sampler. No second skyline.
+    target.dataset.profile=JSON.stringify(config.ridge);
+  }
   target.setAttribute('tabindex','0');target.setAttribute('role','button');target.setAttribute('aria-label',hasCard?'Open '+config.label:config.label);
   if(hasCard){target.setAttribute('aria-expanded','false');target.setAttribute('aria-controls',config.id);}else target.setAttribute('aria-pressed','false');
   const outline=document.createElementNS(ns,'path');outline.classList.add('hill-outline');

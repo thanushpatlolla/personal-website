@@ -194,8 +194,16 @@
         </section>
         <section id="score" hidden>
           <div id="roll" aria-label="Pattern"></div>
+          <div id="ridge" hidden>
+            <div class="edit-actions">
+              <button id="crest">moon</button><button id="saddle">a local minimum</button>
+              <button id="scatter" title="Place a melody along this ridge">trace</button>
+            </div>
+            <div id="melody"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 320 100"><path fill="none" stroke="currentColor" stroke-width="1"/></svg></div>
+          </div>
           <div class="edit-actions">
-            <button id="earlier" aria-label="Previous bar">‹</button><span id="bar"></span><button id="later" aria-label="Next bar">›</button>
+            <button id="earlier" aria-label="Previous bar">‹</button><button id="bar" aria-pressed="true" title="Follow the playing bar"></button><button id="later" aria-label="Next bar">›</button>
+            <button id="map">ridge ↗</button>
             <button id="extend">+ bar</button><button id="copy-bar">copy bar</button><button id="delete-bar">− bar</button>
           </div>
         </section>
@@ -210,6 +218,7 @@
           <button id="run" aria-label="Play pattern">▶</button>
           <button id="arm" aria-pressed="false" title="Record your playing in a loop">● record</button>
           <div id="beats" aria-hidden="true"></div>
+          <output id="position" aria-label="Playing bar"></output>
           <button id="tempo" aria-expanded="false">77 bpm</button>
         </div>
         <div id="timing" hidden>

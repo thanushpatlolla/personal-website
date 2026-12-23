@@ -1102,3 +1102,17 @@ is under consideration. The branch still stacks the two sections.
 - First play test found audio device startup can distort the spacing of
   live taps. Capture input timestamps while recording the first pass.
   Confirm with a cold browser as well as an already-playing session.
+
+### First musical pass
+
+- Pattern mode supports up to eight bars. Tap a step to place or remove
+  a hit. Vertical drag changes note pitch and horizontal drag changes
+  velocity. Arrow keys work on existing notes. Choosing another bar pins it
+  for editing. Press the bar count to follow playback again.
+- Ridge mode reads the same original photo coordinates as the summit and
+  local minimum. The moving marker uses the warped path. Resize and time
+  of day never change the pitches of recorded notes.
+- The three example sessions are ordinary arrangements in patterns.js.
+  Enter /?play=switchbacks, /?play=afterimage or /?play=snowmelt to open
+  one silently. Audition in the examples menu, then choose Your loop to
+  return. Only arrangements using discovered sources are available.

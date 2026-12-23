@@ -1,0 +1,82 @@
+// Read the same unwarped landmark coordinates used by the photo hit areas.
+// The contour sets intervals, never timing. Window size and melting must not
+// rewrite a recorded phrase. The moving light follows the *rendered* contour.
+const $=id=>document.getElementById(id);
+export function profile(points){
+  const heights=[];
+  const [first]=points[0],[last]=points.at(-1);
+  const lo=Math.min(...points.map(p=>p[1])),hi=Math.max(...points.map(p=>p[1]));
+  for(let i=0;i<16;i++){
+    const x=first+(i+.5)/16*(last-first);
+    const j=points.findIndex(p=>p[0]>=x);
+    const [x0,y0]=points[j-1],[x1,y1]=points[j];
+    heights.push((hi-y0-(y1-y0)*(x-x0)/(x1-x0))/(hi-lo||1));
+  }
+  return heights;
+}
+export function ridgeEditor(onClick,onTrace,onMode){
+  const sites=['peak-photo','valley-hint'].map(id=>{
+    const target=document.querySelector('.hill-target[data-place="'+id+'"]');
+    return {id,target,outline:target?.nextElementSibling,points:target?JSON.parse(target.dataset.profile):[]};
+  });
+  let active=false,index=0,degrees=[],bar=0,buttons=[],last;
+  const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dot.setAttribute('r',4);dot.setAttribute('class','traveller');
+  function set(which){
+    index=which;dot.remove();last=null;onMode();
+  }
+  $('map').onclick=()=>{
+    active=!active;
+    set(window.photoJourney.discovered(sites[index].id)?index:1-index);
+  };
+  $('saddle').onclick=()=>set(1);
+  $('crest').onclick=()=>set(0);
+  $('scatter').onclick=()=>{
+    const steps=index?[0,3,6,10,14]:[0,4,7,9,12,15];
+    onTrace(steps.map(i=>({step:i+bar*16,pitch:degrees[i],level:i%4?.72:1})));
+  };
+  function show(clip,notes,currentBar,visible){
+    dot.remove();last=null;bar=currentBar;
+    const allowed=sites.map(s=>s.target&&window.photoJourney.discovered(s.id));
+    $('map').hidden=!allowed.some(Boolean);
+    if(!visible||$('map').hidden)active=false;
+    $('map').textContent=active?'grid ↙':'ridge ↗';
+    $('ridge').hidden=!active;$('roll').hidden=active;
+    if(!active)return false;
+    const site=sites[index];
+    const h=profile(site.points);
+    const choices=[-5,-3,0,2,4,7,9];
+    degrees=h.map(y=>choices[Math.round(6*y)]);
+    const melody=$('melody');
+    $('crest').disabled=!allowed[0];$('saddle').disabled=!allowed[1];
+    $('crest').setAttribute('aria-pressed',String(!index));$('saddle').setAttribute('aria-pressed',String(!!index));
+    melody.querySelector('path').setAttribute('d',h.map((y,i)=>(i?'L':'M')+(10+i*20)+' '+(84-y*68)).join(' '));
+    for(const b of buttons)b.remove();
+    buttons=h.map((y,i)=>{
+      const b=document.createElement('button');
+      const step=bar*16+i;
+      const n=notes.find(n=>n.key===clip.key&&n.step===step);
+      b.style.setProperty('--rise',(84-y*68)+'%');
+      b.setAttribute('aria-pressed',String(!!n));
+      b.setAttribute('aria-label',clip.role+' · '+(i+1)+' · '+degrees[i]+' semitones');
+      b.title=b.getAttribute('aria-label');
+      b.dataset.step=step;
+      b.onclick=()=>onClick(step,degrees[i]);
+      melody.append(b);
+      return b;
+    });
+    site.target.parentNode.append(dot);
+    return true;
+  }
+  function step(n){
+    if(!active||!dot.isConnected)return;
+    if(n<0){dot.style.visibility='hidden';return;}
+    dot.style.visibility='visible';
+    const line=sites[index].outline;
+    const p=line.getPointAtLength(line.getTotalLength()*((n%16)+.5)/16);
+    dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y-3);
+    const button=buttons[n%16];
+    last?.classList.remove('playing');button.classList.add('playing');last=button;
+  }
+  return {show,step,close:()=>{dot.remove();active=false;}};
+}
