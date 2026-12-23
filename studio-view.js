@@ -46,7 +46,7 @@ function button(label,action,title=label){
 function message(text){
   $('cut-message').textContent=text||({
     trim:'Drag either end to trim · tap the lower wave to seek',
-    mix:'Double-click a slider to reset it'
+    mix:matchMedia('(hover: hover)').matches?'Double-click a slider to reset it':''
   })[tab]||'';
 }
 function catchError(error){

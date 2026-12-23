@@ -194,6 +194,9 @@
   .sampling .order-pin[data-place=clock-reward]::after{position:absolute;right:0;top:0;}
   #tape:has(:is(#examples,#timing,#exports):not([hidden])) .transport{visibility:hidden;}
   #tape :is(#examples,#timing,#exports){bottom:34px;}
+  #tape:has(#timing:not([hidden])) #tempo{visibility:visible;}
+  #tape #timing{width:calc(100% - 82px);gap:12px;}
+  #tape #timing label{min-width:0;}
 }
 @media(max-width:760px){
   #editor{top:162px;left:6%;width:88%;max-width:456px;z-index:15;}
@@ -236,7 +239,8 @@
   #editor .cut-head #audition{width:35px;height:35px;}
   #wave{height:36px;}
   #overview{height:20px;}
-  #editor #tones{gap:1px 15px;}
+  #editor #tones{gap:0 15px;}
+  #editor #tones input[type=range]{height:18px;}
   #editor .adjust{margin:3px 0 0;}
   #editor #cuts{max-width:35%;}
   #editor .edit-actions{font-size:12px;gap:2px;margin-top:0;}
@@ -247,6 +251,7 @@
   #sleeves em{font-size:11px;}
   #sleeves i{width:30px;}
   #roll{--row-height:17px;}
+  #collection.recording #tips{display:none;}
   #cut-message{font-size:11px;}
   .transport{gap:7px;}
   #melody{height:96px;}
