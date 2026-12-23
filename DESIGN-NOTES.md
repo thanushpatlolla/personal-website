@@ -918,3 +918,10 @@ Clockwise winding past maximum blur still changes the light. Releasing
 keeps that light and fades only the extra blur over at most 1.85 seconds.
 Reversing retraces the light without restoring blur that has already faded.
 Verified with pointer drags in Chrome and the 17-test suite.
+
+## Revision 181 · design/clock-and-discoveries
+
+The bio now reads “I think deep learning is cool. I'm interested in how it
+works and what it can tell us about the world” with no final period. The
+existing balanced wrapping gives three lines at all five widths checked
+from 320px to 1512px. No styling or motion changes.
