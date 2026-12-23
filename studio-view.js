@@ -146,6 +146,17 @@ async function updateSound(clip,preview=false){
   }catch(error){catchError(error);}
 }
 function showPins(){
+  for(const trigger of $all('.hill-target,#listener')){
+    const clip=clipFor(records.find(r=>r.place===(trigger.dataset.place||trigger.id))?.id);
+    if(active){
+      trigger.dataset.photoLabel ||= trigger.getAttribute('aria-label');
+      trigger.setAttribute('aria-label',clip?'Play '+clip.role+' ('+clip.key+')':'Undiscovered');
+      trigger.setAttribute('aria-disabled',String(!clip));
+    }else if(trigger.dataset.photoLabel){
+      trigger.setAttribute('aria-label',trigger.dataset.photoLabel);
+      trigger.removeAttribute('aria-disabled');delete trigger.dataset.photoLabel;
+    }
+  }
   for(const pin of $all('.order-pin')){
     const label=pin.querySelector('small'),clip=clipFor(pin.dataset.track);
     if(!clip)continue;
@@ -711,17 +722,22 @@ export function close(){
   unload();full=null;loading++;wave.set(null,null);
   if(resume)$('song').play().catch(()=>{});
 }
-window.addEventListener('click',e=>{
-  if(!active)return;
+function playPlace(place){
+  const clip=clipFor(records.find(r=>r.place===place)?.id);
+  if(clip){choose(clip);hit(clip);}
+}
+function interceptLandmark(e){
   const landmark=e.target.closest('.order-pin,.hill-target,#listener');
-  if(!landmark)return;
+  if(!landmark)return false;
   e.preventDefault();e.stopImmediatePropagation();
-  const place=landmark.dataset.place||landmark.id;
-  const c=clipFor(records.find(r=>r.place===place)?.id);
-  if(c){choose(c);hit(c);}
-},true);
+  if(!e.repeat)playPlace(landmark.dataset.place||landmark.id);
+  return true;
+}
+document.addEventListener('clocktap',()=>{if(active)playPlace('clock-reward');});
+window.addEventListener('click',e=>{if(active)interceptLandmark(e);},true);
 window.addEventListener('keydown',e=>{
   if(!active||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('select,textarea,[contenteditable]'))return;
+  if((e.key==='Enter'||e.key===' ')&&interceptLandmark(e))return;
   const c=byKey(e.key.toUpperCase());
   if(c){
     e.stopImmediatePropagation();e.preventDefault();

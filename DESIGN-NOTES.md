@@ -1151,3 +1151,17 @@ is under consideration. The branch still stacks the two sections.
   They check example round trips, deliberate missing records, bar
   timing, blank signal behavior, stereo alignment and speed vs. pitch.
   Per-note tuples in patterns.js are ordered step, level, pitch.
+
+### Small-screen and landmark checks
+
+- On a phone, expanding tempo, examples or save uses the record strip's
+  space. Keep the editor reachable at 320 × 568. Tapping the discovered
+  watch plays the synth while turning it still controls light and melt.
+  Keyboard activation of the landmark paths must play a sample without
+  opening the original photo or starting the full song.
+- Recheck partial discovery by finding the summit first, assigning a
+  second cut to G, leaving, and finding the lake. A should then play
+  Radiohead, and G should still play the second piano cut.
+- Existing unmodified production branch and the other sampler sketches
+  are separate. Local preview command from this worktree is
+  `python3 -m http.server 8769 --bind 127.0.0.1`.
