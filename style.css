@@ -103,6 +103,7 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 #peak-photo,#clock-reward,#viewer:is([data-photo="peak-photo"],[data-photo="clock-reward"]){background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
 #peak-photo .hill-caret{background:#d4d6d4;border-color:#d4d6d4;}
 
+#pedal-photo,#pedal-photo .hill-caret,#viewer[data-photo="pedal-photo"]{background:#494948;border-color:#434845;}
 #pedal-photo{width:min(222px,calc(55svh + 16px));}
 #pedal-photo:not(.beside){max-width:calc(var(--image-room) + 16px);}
 #pedal-photo.beside{max-width:clamp(164px,23svh,206px);}

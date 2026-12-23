@@ -67,10 +67,15 @@
   function updateHints(m){
     if(!ready)return;
     hint.setAttribute('viewBox',`0 0 ${W} ${H}`);hint.style.height=H+'px';
-    clockCue.textContent=meltEnabled||m>.025?'↺ turn':'click';
+    const turning=meltEnabled||m>.025;
+    clockCue.textContent=turning?'↺ turn':'click';
     const cueRim=clockRimPoints.map(([u,v])=>watchPoint(u,v,m));
     if(cueRim.length){
-      clockCue.setAttribute('x',(Math.min(...cueRim.map(p=>p[0]))+Math.max(...cueRim.map(p=>p[0])))/2);
+      // The traced lower rim sits left of the hands on the tilted face.
+      const cueX=turning&&clockStyle!=='draped'
+        ?watchPoint(340/700,.5,m)[0]
+        :(Math.min(...cueRim.map(p=>p[0]))+Math.max(...cueRim.map(p=>p[0])))/2;
+      clockCue.setAttribute('x',cueX);
       clockCue.setAttribute('y',Math.max(...cueRim.map(p=>p[1]))+24);
     }
     const p=hoverPointer,focus=document.activeElement;

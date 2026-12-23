@@ -1019,3 +1019,13 @@ is under consideration. The branch still stacks the two sections.
   The clock discovery and the melt settings remain as in 186.
 - All 19 tests passed. Checked the bio, Snoopy, pedal and framed viewer
   at 1280, 390, 320, 1024 and 844px. Keep the sampler separate.
+
+## Revision 191 · design preview
+
+- Center the turn label on the projected spindle of the tilted clock.
+  Keep the lower-rim height, original click cue and winding unchanged.
+- Blend the pedal frame and border 20% toward white in sRGB, including
+  the pointer and enlarged frame. The hikers keep their original charcoal.
+- Confirmed alignment at five viewport sizes and checked the pedal frame,
+  crop and interactions on desktop and touch. All 19 tests passed.
+  The clock still unlocks from the lake. A new clue is under discussion.
