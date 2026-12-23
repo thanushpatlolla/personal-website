@@ -371,9 +371,9 @@
     // Lift the content without moving the simulation's masks or changing page height.
     const besideClock=clockStyle==='warm'||clockStyle==='original';
     // The tilted face begins 14% down the square texture. Match the top
-    // of the capitals (5px below the line box) without lifting short layouts further.
+    // of the capitals (5px below the line box). On phones the bio sits below the clock.
     const dialTop=clockBox.y+.14*clockBox.size;
-    const shift=besideClock&&W>760?Math.max(-4,dialTop-5-readingBox.top):-4;
+    const shift=besideClock?(W>760?dialTop-5-readingBox.top:-16):-4;
     intro.style.setProperty('--intro-shift',shift+'px');
     const bio=intro.querySelector('.bio');
     readingBox.top+=shift;readingBox.bottom+=shift;

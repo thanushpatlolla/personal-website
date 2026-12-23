@@ -925,3 +925,16 @@ The bio now reads “I think deep learning is cool. I'm interested in how it
 works and what it can tell us about the world” with no final period. The
 existing balanced wrapping gives three lines at all five widths checked
 from 320px to 1512px. No styling or motion changes.
+
+## Revision 182 · design/clock-and-discoveries
+
+The desktop clock now sits 24px higher (32px at 1600px and wider). Align
+the first line to the dial without the previous 4px limit on lifting it.
+Raise the mobile clock and copy together by 12px. Keep the type sizes and
+the melt simulation unchanged. Compared the clear and melted layouts
+with production revision 172 at ten sizes. Verified links and all 17 tests.
+
+An optional local mockup puts Projects to the right of Stuff I think is
+cool at 940px and wider. It uses a 478px intro with a 214px left column
+and a 32px gap. The bio and social links span both columns. That layout
+is under consideration. The branch still stacks the two sections.
