@@ -52,3 +52,41 @@ test('review highlights only discoveries, never an unlocked but unseen clock', (
   assert.equal(showing('lake-song'), false);
   assert.equal(count.textContent, '1 / 6');
 });
+
+test('the lake unlocks the clock once and later taps reopen the photo without winding', () => {
+  const photoJourney = journey();
+  const { document, count } = photoJourney;
+  const clock = Object.assign(new EventTarget(), { focus() {} });
+  const close = new EventTarget();
+  const card = { setAttribute() {}, querySelector: () => close };
+  document.createElement = () => card;
+  document.createElementNS = () => ({ classList: { add() {} }, style: {}, append() {}, setAttribute() {} });
+  document.body = { append() {} };
+  document.querySelector = id => id === '#clock' ? clock : null;
+  photoJourney.addFullscreen = () => {};
+  const window = { photoJourney, melting: { getClockBounds: () => null } };
+  const reward = require('node:fs').readFileSync(require('node:path').join(__dirname, '../clock-reward.js'), 'utf8');
+  vm.runInNewContext(reward, { window, document, Event, requestAnimationFrame() {} });
+
+  let plays = 0;
+  document.addEventListener('clockreward', () => plays++);
+  const fire = name => document.dispatchEvent(new Event(name));
+  fire('clockwind');
+  fire('clocktap');
+  assert.equal(card.hidden, true);
+  photoJourney.open('lake-song');
+  fire('lakeactivate');
+  fire('clockwind');
+  fire('clocktap');
+  assert.equal(card.hidden, false);
+  assert.equal(plays, 1);
+
+  close.dispatchEvent(new Event('click'));
+  fire('clockwind');
+  assert.equal(card.hidden, true);
+  assert.equal(plays, 1);
+  fire('clocktap');
+  assert.equal(card.hidden, false);
+  assert.equal(plays, 2);
+  assert.equal(count.textContent, '2 / 6');
+});

@@ -15,11 +15,24 @@
   card.innerHTML='<div class="hill-caption"><a class="congratulations-link" href="https://www.youtube.com/watch?v=oyFQVZ2h0V8" target="_blank" rel="noopener noreferrer">congratulations!</a></div><button class="hill-close" type="button" aria-label="Close watch photograph">×</button><img src="/assets/two-watches.webp" width="1800" height="2400" alt="Two silver wristwatches among pink wildflowers on the rocks"><span class="hill-caret" aria-hidden="true"></span>';
   document.body.append(card);
   window.photoJourney.addFullscreen(card);
-  let armed=false;
-  document.addEventListener('lakeactivate',()=>{armed=true;card.hidden=true;update();});
-  document.addEventListener('clockreward',()=>{armed=false;card.hidden=false;update();});
+  const clock=document.querySelector('#clock');
+  const awaitingDiscovery=()=>window.photoJourney.canOpen(card.id)&&!window.photoJourney.discovered(card.id);
+  function showPhoto(){
+    if(!card.hidden||!window.photoJourney.open(card.id))return;
+    card.hidden=false;update();
+    document.dispatchEvent(new Event('clockreward'));
+  }
+  // Winding reveals the photo once. Later turns leave the photo and song alone.
+  document.addEventListener('lakeactivate',()=>{card.hidden=true;update();});
+  document.addEventListener('clockwind',()=>{if(awaitingDiscovery())showPhoto();});
+  document.addEventListener('clocktap',showPhoto);
+  clock.addEventListener('click',e=>{if(e.detail===0)showPhoto();});
+  clock.addEventListener('keydown',e=>{
+    if(e.repeat)return;
+    if(e.key==='Enter'||e.key===' '||(awaitingDiscovery()&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)))showPhoto();
+  });
   card.querySelector('.hill-close').addEventListener('click',()=>{
-    card.hidden=true;document.querySelector('#clock').focus({preventScroll:true});
+    card.hidden=true;clock.focus({preventScroll:true});
   });
   document.addEventListener('discoveryviewchange',()=>{if(window.photoJourney.reviewing)card.hidden=true;});
   document.addEventListener('pointerdown',event=>{
@@ -27,7 +40,7 @@
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#viewer').open)card.hidden=true;});
   function update(){
-    const revealed=window.photoJourney.showing('clock-reward');
+    const revealed=window.photoJourney.showing(card.id),armed=awaitingDiscovery();
     if(!revealed&&!armed&&card.hidden){cue.style.opacity='0';return;}
     const b=api.getClockBounds();if(!b)return;
     const h=parseFloat(document.querySelector('#liquid-surface').style.height);

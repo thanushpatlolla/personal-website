@@ -27,6 +27,7 @@
   });
   window.photoJourney={
     canOpen,
+    discovered:id=>discovered.has(id),
     get reviewing(){return reviewing;},
     showing:id=>reviewing&&discovered.has(id),
     open(id){

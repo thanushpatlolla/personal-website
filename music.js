@@ -79,19 +79,7 @@
   updateNavigation();
   window.playValleySong=()=>select('valley',true);
   window.playLakeSong=()=>{document.dispatchEvent(new Event('lakeactivate'));return select('weird',true);};
-  let clockArmed=false;
-  document.addEventListener('lakeactivate',()=>{clockArmed=true;});
-  function playClockSong(){
-    if(!clockArmed)return;
-    clockArmed=false;
-    if(!window.photoJourney.open('clock-reward'))return;
-    document.dispatchEvent(new Event('clockreward'));
-    select('daft',true);
-  }
-  const clock=document.querySelector('#clock');
-  document.addEventListener('clockwind',playClockSong);
-  clock.addEventListener('click',e=>{if(e.detail===0)playClockSong();});
-  clock.addEventListener('keydown',e=>{if(['Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))playClockSong();});
+  document.addEventListener('clockreward',()=>select('daft',true));
   button.addEventListener('click',async()=>{
     if(pending)return;if(!audio.paused){audio.pause();return;}pending=true;status.textContent='· loading';
     try{if(audio.ended||audio.currentTime<tracks[current].start)audio.currentTime=tracks[current].start;await audio.play();}

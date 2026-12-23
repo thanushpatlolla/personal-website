@@ -861,13 +861,14 @@
   function release(event) {
     const wasWinding=holding||keyWinding;
     const gesture=clockGesture;clockGesture=null;
-    const clickedClear=event?.type==='pointerup'&&gesture?.startedClear&&!gesture.moved&&!gestureTurned&&performance.now()-gesture.startedAt<500;
+    const tap=event?.type==='pointerup'&&gesture&&!gesture.moved&&!gestureTurned&&performance.now()-gesture.startedAt<500;
     windingGain=1;windingOffset=0;keyWinding=false;
     if(!paused)handTime=localClockSeconds();
     clockHintDismissed=true;windHint.style.display='none';holding=false;angle=null;gestureCenter=null;
     if(wasWinding&&charge>=.999)charge=energy=1;
     if(wasWinding&&!paused){meltEnabled=true;refreshTimeControl();}
-    if(clickedClear)beginMelting();
+    if(tap&&gesture.startedClear)beginMelting();
+    if(tap&&heldFor<=.42)document.dispatchEvent(new Event('clocktap'));
     note.textContent=paused?'a moment, held':meltEnabled?'time is passing':'click the clock to melt';
   }
   function pointerAngle(event) {

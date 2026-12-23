@@ -973,3 +973,14 @@ is under consideration. The branch still stacks the two sections.
   Expand opens the framed watches photograph.
 - Checked both controls at 1280, 390 and 320px with the YouTube request
   intercepted to verify the destination. All 18 regression tests passed.
+
+## Revision 186 · design preview
+
+- The lake unlocks the watches for the rest of the page visit. The first
+  wind still reveals them. A click, tap, Enter or Space reopens them after
+  dismissal. Later drags, holds and arrow turns leave the song alone.
+- The discovery set now owns the unlock state. The clock card emits one
+  clockreward event per opening, and music.js only handles playback.
+- Verified repeat opens, unchanged count, framed photo and caption link
+  at 1280, 390 and 320px. Checked mouse drag and hold with another song
+  playing. All 19 tests passed, including the new reopen regression.
