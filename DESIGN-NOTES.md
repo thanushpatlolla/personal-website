@@ -1165,3 +1165,14 @@ is under consideration. The branch still stacks the two sections.
 - Existing unmodified production branch and the other sampler sketches
   are separate. Local preview command from this worktree is
   `python3 -m http.server 8769 --bind 127.0.0.1`.
+
+Final preview verification on 2026-12-23
+
+- All 29 Node tests passed. In the final Chrome runs at 18 viewport sizes
+  the four arrangements produced 72 exact-length exports. All 8,401
+  scheduled notes matched their scores. The original five-note valley
+  phrase was still present after returning from the examples on each
+  viewport. Touch screens were emulated, not physical device tests.
+- Each of the four project JSONs was loaded into a fresh preview and
+  exported again. The maximum PCM difference was one 16-bit sample unit.
+  Archive copies matched the tested WAVs and scores. No production change.
