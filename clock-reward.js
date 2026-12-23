@@ -19,7 +19,7 @@
   const preview=window.photoJourney.preparePreview(card,clock);
   const awaitingDiscovery=()=>window.photoJourney.canOpen(card.id)&&!window.photoJourney.discovered(card.id);
   function showPhoto(){
-    if(!card.hidden||!window.photoJourney.open(card.id))return;
+    if(window.photoJourney.sampling||!card.hidden||!window.photoJourney.open(card.id))return;
     preview();
     card.hidden=false;update();
     document.dispatchEvent(new Event('clockreward'));

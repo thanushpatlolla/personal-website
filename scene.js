@@ -106,7 +106,7 @@
     document.body.style.cursor=onClock?'grab':onTime||onLink?'pointer':'';
   }
   function overCopy(event){
-    if(!ready||!readingBox||event.target.closest('.hill-ui,.music,#still,#clock'))return false;
+    if(document.body.classList.contains('sampling')||!ready||!readingBox||event.target.closest('.hill-ui,.music,#still,#clock'))return false;
     const b=readingBox,x=event.clientX,y=event.clientY+scrollY;
     return x>b.left-16&&x<b.right+16&&y>b.top-10&&y<b.bottom+80*currentMelt()+12;
   }
@@ -275,6 +275,10 @@
   let paintedFocus=false;
   function captureScene(){
     ctx.clearRect(0,0,W,H);
+    if(document.body.classList.contains('sampling')){
+      upload(textTexture,scene);
+      return;
+    }
     if(W>760&&album.complete&&album.naturalWidth){
       const cover=album.getBoundingClientRect();
       ctx.save();ctx.globalAlpha=.85;ctx.filter='saturate(.6)';
@@ -814,6 +818,7 @@
     const blur=defocus>0?'blur('+(1.8*defocus/softLimit).toFixed(2)+'px)':'none';
     if(surface.style.filter!==blur)surface.style.filter=blur;
     gl.uniform1f(clockWarm,clockStyle==='original'||clockStyle==='draped'?0:.45);
+    if(document.body.classList.contains('sampling'))document.body.classList.toggle('studio-night',nightfall>.46);
     gl.uniform1f(night,nightfall);
     gl.uniform1f(sunset,4*nightfall*(1-nightfall));
     gl.uniform1f(terrain,1);
@@ -997,6 +1002,7 @@
     if(!ready||event.detail===0)return;
     readingPinned=overCopy(event);
     if(event.target.closest('.melt-ui,.hill-ui')||(W<=760&&event.target.closest('#still,.music')))return;
+    if(document.body.classList.contains('sampling'))return;
     const x=event.clientX,y=event.clientY+scrollY,m=currentMelt();
     const link=paintedLink(x,y,m);
     if(link&&link===event.target.closest('a'))return;
@@ -1127,6 +1133,10 @@
     requestAnimationFrame(()=>{if(pendingCopy)render(currentMelt());});
   }
   document.addEventListener('musicchange',refreshCopy);
+  document.addEventListener('samplerview',()=>{
+    readingHover=false;readingPinned=false;
+    if(ready){captureScene();render(currentMelt());}
+  });
   for(const event of ['focusin','focusout'])document.addEventListener(event,e=>{
     if(paintedFocus||e.target.matches('.intro a:focus-visible,.music button:focus-visible,#still:focus-visible'))refreshCopy();
   });

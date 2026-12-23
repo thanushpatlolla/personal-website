@@ -1,0 +1,197 @@
+// Use the same mixer and voice envelopes for the headphones and the WAV file.
+export const rate = 24000;
+export const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+export const defaults = {
+  speed:1, pitch:0, volume:.85, pan:0, lowpass:11000, highpass:25,
+  attack:.003, release:.05, echo:0, space:0, reverse:false, mute:false
+};
+export const records = [
+  ['weird','A','drums',4.710,1.56,'lake-song'],
+  ['valley','S','bass',4.189,1.016,'hill-photo'],
+  ['peak','D','piano',22.077,1.84,'peak-photo'],
+  ['avalanches','F','drop',15.270,.952,'listener'],
+  ['daft','J','synth',16.174,.965,'clock-reward'],
+  ['minimum','K','sax',254.67,2.1,'valley-hint'],
+  ['sweet','L','texture',159.55,2.36,null]
+].map(([id,key,role,start,length,place])=>({id,key,role,start,length,place}));
+export const original = id => records.find(item=>item.id===id);
+
+let decoder, worker, nextTicket=0;
+const jobs=new Map();
+const previews=new Map();
+const tracks=window.recordPlayer.tracks;
+async function decode(id,signal,short){
+  const path=short?'cuts/'+tracks[id].src.replace('.opus','.mp3'):tracks[id].src;
+  const response=await fetch('/assets/'+path,{signal});
+  if(!response.ok)throw new Error(path);
+  decoder ||= new OfflineAudioContext(2,1,rate);
+  return decoder.decodeAudioData(await response.arrayBuffer());
+}
+function preview(id){
+  if(!previews.has(id))previews.set(id,decode(id,null,true).catch(err=>{
+    previews.delete(id);throw err;
+  }));
+  return previews.get(id);
+}
+
+// Keep only the selected long recording decoded. Sliced voices are independent.
+let source, loading;
+export function unload(){
+  loading?.controller.abort();
+  source=loading=null;
+}
+export function getSource(id){
+  if(source?.id===id)return Promise.resolve(source.audio);
+  if(loading?.id===id)return loading.task;
+  unload();
+  const controller=new AbortController();
+  const task=decode(id,controller.signal,false).then(audio=>{
+    if(controller.signal.aborted)throw new DOMException('Cancelled','AbortError');
+    source={id,audio};
+    return audio;
+  }).finally(()=>{if(loading?.controller===controller)loading=null;});
+  loading={id,task,controller};
+  return task;
+}
+function process(args){
+  if(!worker){
+    worker=new Worker('/clip-audio.js?v=195');
+    worker.onmessage=({data})=>{
+      const entry=jobs.get(data.ticket);
+      jobs.delete(data.ticket);entry.resolve(data);
+    };
+    worker.onerror=err=>{
+      for(const job of jobs.values())job.reject(err);
+      jobs.clear();worker.terminate();worker=null;
+    };
+  }
+  return new Promise((resolve,reject)=>{
+    const ticket=++nextTicket;
+    jobs.set(ticket,{resolve,reject});
+    worker.postMessage({...args,ticket},args.samples.map(a=>a.buffer));
+  });
+}
+export function slice(audio,start,length){
+  const at=Math.round(start*rate),end=at+Math.round(length*rate);
+  return Array.from({length:audio.numberOfChannels},(_,i)=>audio.getChannelData(i).slice(at,end));
+}
+export function prepare(clip,match){
+  const {pitch,speed,reverse,id,raw}=clip;
+  const previous=clip.job;
+  const signature=[pitch,speed,reverse,match].join('/');
+  if(previous&&previous.raw===raw && previous.signature===signature)return previous.task;
+  const job={signature,raw};
+  clip.job=job;
+  job.task=(async()=>{
+    const samples=raw?raw.map(x=>x.slice()):slice(await preview(id),0,original(id).length);
+    if(reverse)for(const channel of samples)channel.reverse();
+    const {data,ratio,gain,shift}=await process({samples,match,pitch,speed,drums:id==='weird'});
+    const buffer=new AudioBuffer({length:data[0].length,numberOfChannels:data.length,sampleRate:rate});
+    data.forEach((a,i)=>buffer.copyToChannel(a,i));
+    if(clip.job===job)clip.sound={buffer,ratio,gain,shift,speed,reverse};
+  })().catch(error=>{if(clip.job===job)clip.job=null;throw error;});
+  return job.task;
+}
+
+function impulse(ctx){
+  const room=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.55),ctx.sampleRate);
+  let seed=345;
+  for(let c=0;c<2;c++){
+    const a=room.getChannelData(c);
+    for(let i=0;i<a.length;i++){
+      seed=seed*16807%2147483647;
+      a[i]=(seed/1073741824-1)*(1-i/a.length)**3;
+    }
+  }
+  return room;
+}
+export function mixer(ctx,bpm){
+  const bus=ctx.createGain();
+  bus.gain.value=.84;
+  const limit=ctx.createDynamicsCompressor();
+  limit.threshold.value=-10;limit.knee.value=9;limit.ratio.value=8;
+  limit.attack.value=.002;limit.release.value=.135;
+  bus.connect(limit).connect(ctx.destination);
+  const space=ctx.createConvolver();space.buffer=impulse(ctx);
+  space.connect(bus);
+  const echo=ctx.createDelay(2),feedback=ctx.createGain(),damping=ctx.createBiquadFilter();
+  echo.delayTime.value=45/bpm;
+  feedback.gain.value=.41;damping.frequency.value=3800;
+  echo.connect(damping).connect(feedback).connect(echo);
+  damping.connect(bus);
+  const voices=new Map();
+  function stop(key,time=ctx.currentTime){
+    const voice=voices.get(key);
+    if(!voice)return;
+    if(time<voice.end){
+      const t=Math.max(time,voice.time);
+      voice.kill.gain.setValueAtTime(1,t);
+      voice.kill.gain.linearRampToValueAtTime(0,t+.009);
+      voice.src.stop(t+.01);
+    }
+    voices.delete(key);
+  }
+  function note(clip,time,level=1,extra=0){
+    if(!clip.sound||clip.mute)return;
+    const {buffer,ratio,gain}=clip.sound;
+    stop(clip.key,time);
+    const src=ctx.createBufferSource(),env=ctx.createGain(),kill=ctx.createGain();
+    const pan=ctx.createStereoPanner(),lp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter();
+    src.buffer=buffer;src.playbackRate.value=ratio*2**(extra/12);
+    const duration=buffer.duration/src.playbackRate.value,end=time+duration;
+    const peak=level*gain*clip.volume;
+    const rise=Math.min(clip.attack,duration*.48);
+    env.gain.setValueAtTime(0,time);
+    env.gain.linearRampToValueAtTime(peak,time+rise);
+    env.gain.setValueAtTime(peak,Math.max(time+rise,end-clip.release));
+    env.gain.linearRampToValueAtTime(0,end);
+    pan.pan.value=clip.pan;
+    hp.type='highpass';hp.frequency.value=clip.highpass;lp.frequency.value=clip.lowpass;
+    hp.Q.value=lp.Q.value=-3;
+    src.connect(hp).connect(lp).connect(env).connect(kill).connect(pan).connect(bus);
+    for(const [destination,value] of [[echo,clip.echo],[space,clip.space]]){
+      if(!value)continue;
+      const send=ctx.createGain();send.gain.value=value;
+      pan.connect(send).connect(destination);
+    }
+    const voice={src,kill,time,end};
+    voices.set(clip.key,voice);
+    src.onended=()=>{if(voices.get(clip.key)===voice)voices.delete(clip.key);};
+    src.start(time);
+    return voice;
+  }
+  function stopAll(){
+    for(const key of voices.keys())stop(key);
+  }
+  return {note,stop,stopAll,voices,tempo:bpm=>echo.delayTime.setTargetAtTime(45/bpm,ctx.currentTime,.08),
+    disconnect(){stopAll();limit.disconnect();feedback.disconnect();}};
+}
+export const stepTime=(step,bpm,swing)=>15/bpm*(step+(step%2?swing:0));
+export function wav(audio,at,frames){
+  const bytes=new ArrayBuffer(44+frames*4),view=new DataView(bytes);
+  const text=(i,s)=>Array.from(s,(c,j)=>view.setUint8(i+j,c.charCodeAt(0)));
+  const word=(i,n)=>view.setUint16(i,n,true),long=(i,n)=>view.setUint32(i,n,true);
+  text(0,'RIFF');long(4,36+frames*4);text(8,'WAVEfmt ');long(16,16);
+  word(20,1);word(22,2);long(24,audio.sampleRate);long(28,audio.sampleRate*4);
+  word(32,4);word(34,16);text(36,'data');long(40,frames*4);
+  for(let c=0;c<2;c++){
+    const x=audio.getChannelData(c);
+    for(let i=0;i<frames;i++)word(44+i*4+c*2,Math.round(clamp(x[at+i],-1,1)*32767));
+  }
+  return new Blob([bytes],{type:'audio/wav'});
+}
+export async function renderLoop({clips,notes,bars,bpm,swing,solo},passes=1){
+  const sr=44100,length=stepTime(bars*16,bpm,swing);
+  // Warm up the tails and compressor. Export whole bars for seamless repeats.
+  const pre=Math.ceil(3/length),offset=Math.round(pre*length*sr)+Math.round(.006*sr);
+  const frames=Math.round(length*passes*sr);
+  const ctx=new OfflineAudioContext(2,offset+frames,sr),mix=mixer(ctx,bpm);
+  const ordered=[...notes].sort((a,b)=>a.step-b.step);
+  for(let i=0;i<passes+pre;i++){
+    for(const n of ordered){
+      const clip=clips.find(item=>item.key===n.key);
+      if(clip&&(!solo||solo===n.key))mix.note(clip,i*length+stepTime(n.step,bpm,swing),n.level,n.pitch);
+    }
+  }
+  return wav(await ctx.startRendering(),offset,frames);
+}

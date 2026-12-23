@@ -20,7 +20,8 @@
     <link rel="canonical" href="https://thanushpatlolla.com/">
     <link rel="icon" href="/favicon.svg?v=41" type="image/svg+xml">
     <link rel="preload" href="/assets/mountains.jpg" as="image">
-    <link rel="stylesheet" href="/style.css?v=194">
+    <link rel="stylesheet" href="/style.css?v=195">
+    <link rel="stylesheet" href="/studio.css?v=195">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -107,6 +108,7 @@
     </main>
     <span id="time-note" class="visually-hidden" aria-hidden="true">time is passing</span>
     <div class="discovery-controls hill-ui">
+      <button id="open-studio" class="hill-ui" hidden><svg viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 9v3m4-6v9m4-13v16m4-12v8m4-6v4"/></svg><span>sampler</span></button>
       <button id="photo-count" type="button" class="hill-ui" aria-pressed="false" hidden>
         <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor">
           <circle cx="10" cy="10" r="9" stroke-width="1.3"/>
@@ -144,12 +146,90 @@
       <audio id="song" preload="none" src="/assets/sweet-trip.opus"></audio>
       <noscript><a href="https://music.apple.com/us/song/299710497" target="_blank" rel="noopener noreferrer">Listen on Apple Music ↗</a></noscript>
     </aside>
+    <section id="studio" class="hill-ui" hidden aria-label="Sampler">
+      <section id="editor" aria-label="Clip editor">
+        <header class="cut-head">
+          <button id="audition" title="Play clip (Space)" aria-label="Play clip"><img alt=""><span>▶</span></button>
+          <div class="credit"><em></em><span></span></div>
+          <button class="word" id="add-cut" title="Copy this clip onto a new key">+ clip</button>
+        </header>
+        <div class="strips">
+          <div id="cuts" aria-label="Clips on this record"></div>
+          <button id="add-intro" hidden>+ opening</button><button id="remove-cut" hidden>remove</button>
+          <div class="spacer"></div>
+          <nav aria-label="Edit"><button data-tab="trim">clip</button><button data-tab="mix">mix</button><button data-tab="score">pattern</button></nav>
+        </div>
+        <section id="trim">
+        <div class="detail">
+          <canvas id="wave" aria-label="Drag the two ends to trim the clip, or drag inside to move it"></canvas>
+          <input id="in-point" type="range" aria-label="Clip start" step=".001">
+          <input id="out-point" type="range" aria-label="Clip end" step=".001">
+        </div>
+        <div class="ruler">
+          <span id="times"></span>
+          <button id="prev-hit" aria-label="Previous transient" title="Previous hit">‹</button>
+          <span>hit</span><button id="next-hit" aria-label="Next transient" title="Next hit">›</button>
+          <span class="spacer"></span>
+          <button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button>
+        </div>
+        <canvas id="overview" tabindex="0" role="slider" aria-label="Seek through the whole song"></canvas>
+        <div class="adjust">
+          <div><label for="speed">Speed</label><output id="rate"></output><input id="speed" type="range" min=".5" max="1.5" step=".01"></div>
+          <div><label for="pitch">Pitch</label><output id="tuning"></output><input id="pitch" type="range" min="-12" max="12" step="1"></div>
+        </div>
+        <div class="edit-actions">
+          <button class="word" id="match" aria-pressed="false" title="Transpose all pitched clips toward G major / E minor">Match keys</button>
+          <button class="word" id="repeat" aria-pressed="false">Loop clip</button>
+          <button class="word" id="reset">Reset</button>
+        </div>
+        </section>
+        <section id="mix" hidden>
+          <div id="tones" class="adjust"></div>
+          <div class="edit-actions">
+            <button class="word" id="reverse">Reverse</button>
+            <button class="word" id="solo">Solo</button>
+            <button class="word" id="mute">Mute</button>
+            <button class="word" id="dry">Reset mix</button>
+          </div>
+        </section>
+        <section id="score" hidden>
+          <div id="roll" aria-label="Pattern"></div>
+          <div class="edit-actions">
+            <button id="earlier" aria-label="Previous bar">‹</button><span id="bar"></span><button id="later" aria-label="Next bar">›</button>
+            <button id="extend">+ bar</button><button id="copy-bar">copy bar</button><button id="delete-bar">− bar</button>
+          </div>
+        </section>
+        <div id="cut-message" role="status"></div>
+      </section>
+      <div id="collection">
+        <div id="sleeves" aria-label="Your records"></div>
+        <div id="tips">Play the records or press their keys</div>
+      </div>
+      <div id="tape">
+        <div class="transport">
+          <button id="run" aria-label="Play pattern">▶</button>
+          <button id="arm" aria-pressed="false" title="Record your playing in a loop">● record</button>
+          <div id="beats" aria-hidden="true"></div>
+          <button id="tempo" aria-expanded="false">77 bpm</button>
+        </div>
+        <div id="timing" hidden>
+          <label>Tempo <input type="range" id="bpm" min="55" max="165" step="1" value="77"></label>
+          <label>Swing <input type="range" id="swing" min="0" max=".4" step=".01" value="0"></label>
+        </div>
+        <div class="edit-actions">
+          <button id="songs">examples</button><button id="undo" disabled>undo</button>
+          <button id="clear" disabled>clear</button><button id="save">save wav ↓</button>
+        </div>
+        <div id="examples" hidden></div>
+      </div>
+    </section>
     <script src="/melt-field.js?v=135" defer></script>
-    <script src="/melt-feel.js?v=194" defer></script>
-    <script src="/scene.js?v=194" defer></script>
-    <script src="/photo-journey.js?v=194" defer></script>
-    <script src="/music.js?v=194" defer></script>
-    <script src="/hill-popover.js?v=194" defer></script>
-    <script src="/clock-reward.js?v=194" defer></script>
+    <script src="/melt-feel.js?v=195" defer></script>
+    <script src="/scene.js?v=195" defer></script>
+    <script src="/photo-journey.js?v=195" defer></script>
+    <script src="/music.js?v=195" defer></script>
+    <script src="/hill-popover.js?v=195" defer></script>
+    <script src="/clock-reward.js?v=195" defer></script>
+    <script type="module" src="/studio.js?v=195"></script>
   </body>
 </html>

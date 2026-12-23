@@ -23,8 +23,8 @@
   }
   counter.addEventListener('click',()=>review(!reviewing));
   document.addEventListener('click',event=>{
-    if(reviewing&&!counter.contains(event.target)&&
-      !event.target.closest?.('.music,.order-pin'))review(false);
+    if(reviewing&&!window.photoJourney.sampling&&!counter.contains(event.target)&&
+      !event.target.closest?.('.music,.order-pin,#open-studio'))review(false);
   },true);
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape')review(false);
@@ -44,6 +44,7 @@
   });
   window.photoJourney={
     canOpen,
+    sampling:false,
     discovered:id=>discovered.has(id),
     get reviewing(){return reviewing;},
     showing:id=>reviewing&&discovered.has(id),
@@ -58,6 +59,7 @@
         pin=document.createElement('button');
         pin.className='hill-ui order-pin';
         pin.dataset.place=id;
+        pin.dataset.track=tracks[id];
         pin.classList.toggle('playing',tracks[id]===playing);
         const n=document.createElement('small');
         n.textContent=String([...discovered].indexOf(id)+1).padStart(2,'0');

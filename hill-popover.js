@@ -9,6 +9,7 @@
   const ns='http://www.w3.org/2000/svg',layer=document.createElementNS(ns,'svg');
   layer.classList.add('hill-ui','hill-layer');layer.setAttribute('aria-label','Landscape photo');
   const target=document.createElementNS(ns,'path');target.classList.add('hill-target');
+  target.dataset.place=config.id;
   target.setAttribute('tabindex','0');target.setAttribute('role','button');target.setAttribute('aria-label',hasCard?'Open '+config.label:config.label);
   if(hasCard){target.setAttribute('aria-expanded','false');target.setAttribute('aria-controls',config.id);}else target.setAttribute('aria-pressed','false');
   const outline=document.createElementNS(ns,'path');outline.classList.add('hill-outline');

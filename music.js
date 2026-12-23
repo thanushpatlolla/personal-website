@@ -13,6 +13,7 @@
   };
   let current='sweet',pending=false,request=0;
   const discovered=['sweet'];
+  window.recordPlayer={tracks,get current(){return current;}};
   const controls=document.querySelector('.track-nav');
   const listener=document.querySelector('#listener');
   const pedal=document.querySelector('#pedal-photo');

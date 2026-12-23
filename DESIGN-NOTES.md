@@ -1082,3 +1082,23 @@ is under consideration. The branch still stacks the two sections.
   in two runs of revision 194. Timing depends on host load. Checks of the
   WebGL output with a fixed clock and input sequence matched the previous
   renderer with sky shading removed at 390, 810 and 1280 pixels wide.
+
+## Branch experiment, record sampler (revision 195)
+
+- This worktree is for instrument design only. Keep production on revision
+  194. Serve locally from this directory (port 8769) and visit /?play for
+  a fully discovered session, or / for the normal walk. Never deploy a
+  sampler build without separate permission.
+- The counter still opens the numbered review. Its sampler action replaces
+  the copy in the sky and turns discovered landmarks into instruments.
+  Sweet Trip is the existing player track and does not count as a seventh
+  discovery. The original song positions are independent of the seven
+  short cuts. Source recordings live in assets, previews in assets/cuts.
+- studio.js is the entry point. studio-view.js handles editing and live
+  scheduling, waveform.js handles the overview and local slice, and
+  instrument.js shares the audio graph with offline export. Only the
+  selected original stays decoded. clip-audio.js is a worker for offline
+  pitch and tempo changes. Matching estimates the content of the cut.
+- First play test found audio device startup can distort the spacing of
+  live taps. Capture input timestamps while recording the first pass.
+  Confirm with a cold browser as well as an already-playing session.
