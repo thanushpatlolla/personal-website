@@ -966,3 +966,20 @@ masters. Each file has a short attack fade, a tail fade and adjusted gain.
 
 Verified the six shortcuts and mobile taps in the prefilled view, and
 the ordinary discovery, pause and resume path in Chrome at 1280 and 390px.
+
+## Revision 183 · design preview
+
+- Winding moves the hands three hours per desktop turn, six on touch.
+  The first three desktop turns from full melt still clear the text.
+  Beyond either endpoint, the sky cycles once per 24 hours of dial travel.
+  A stationary hold starts after 420ms at 0.8 turns per second.
+- Releasing from either side, including night, returns to normal melt.
+  Full clarity melts over 5.5s. Extra blur fades as before. The light stays
+  where you left it. Turning the other way retraces the sky before changing
+  the melt again. The idle dial still shows local time.
+- Enlarged photos retain their original colored frame and caption with
+  a dimmed, visible site around them. Expanding the congratulations card
+  follows its existing video link in a new tab.
+- Checked framing, captions, Escape, backdrop clicks, close controls and
+  the outgoing video URL at 1280, 390 and 320px. Verified night release
+  with mouse drag and keyboard, plus all 18 regression tests.
