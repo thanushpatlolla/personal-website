@@ -1,9 +1,10 @@
-/* Full tracks selected by the four photo discoveries. */
+/* Songs are added in discovery order, independently of the photo count. */
 (() => {
   const button=document.querySelector('#music-toggle'),audio=document.querySelector('#song');
   const status=document.querySelector('#music-status'),icon=document.querySelector('.record-play');
   const tracks={
-    stardust:{title:'Music Sounds Better With You',artist:'Stardust',src:'music-sounds-better-with-you.opus',cover:'stardust-cover.jpg',alt:'Music Sounds Better With You cover',start:0},
+    avalanches:{title:"Can’t Get Over Losing You",artist:'The Avalanches feat. Portraits Of Tracy',src:'cant-get-over-losing-you.opus',cover:'avalanches-cover.jpg',alt:'No Bad Memories album cover',start:0},
+    minimum:{title:'Movement 3',artist:'Floating Points, Pharoah Sanders & London Symphony Orchestra',src:'movement-3.opus',cover:'promises-cover.jpg',alt:'Promises album cover',start:0},
     sweet:{title:'To All the Dancers of the World, a Round Form of Fantasy',artist:'Sweet Trip',src:'sweet-trip.opus',cover:'sweet-trip-cover.jpg',alt:'Velocity: Design: Comfort. album cover',start:46},
     peak:{title:'Nardis',artist:'Bill Evans Trio',src:'nardis.opus',cover:'explorations-cover.jpg',alt:'Explorations album cover',start:0},
     valley:{title:'Mysterons',artist:'Portishead',src:'mysterons.opus',cover:'dummy-cover.jpg',alt:'Dummy album cover',start:0},
@@ -22,6 +23,7 @@
   for(const [id,step] of buttons){
     document.getElementById(id).addEventListener('click',()=>select(neighbor(step),true));
   }
+  const listenerPick=()=>current==='avalanches'?'sweet':'avalanches';
   function updateNavigation(){
     if(!discovered.includes(current))discovered.push(current);
     controls.hidden=discovered.length<2;
@@ -29,11 +31,11 @@
       const track=tracks[neighbor(step)];
       document.getElementById(id).title=track.artist+' — '+track.title;
     }
-    const pick=tracks[current==='stardust'?'sweet':'stardust'];
+    const pick=tracks[listenerPick()];
     listener.title='♪ '+pick.artist+' — '+pick.title;
     listener.setAttribute('aria-label','Play '+pick.title+' by '+pick.artist);
   }
-  listener.addEventListener('click',()=>select(current==='stardust'?'sweet':'stardust',true));
+  listener.addEventListener('click',()=>select(listenerPick(),true));
   function sync(){
     const t=tracks[current],playing=!audio.paused&&!audio.ended;
     button.setAttribute('aria-pressed',String(playing));
@@ -63,7 +65,7 @@
     catch{if(ticket===request){sync();status.textContent='· retry playback';}return false;}
   }
   window.playPeakSong=()=>select('peak',true);
-  window.playStardust=()=>select('stardust');
+  window.playMinimumSong=()=>select('minimum',true);
   window.playSweetTrip=()=>select('sweet');
   updateNavigation();
   window.playValleySong=()=>select('valley',true);

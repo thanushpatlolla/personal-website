@@ -852,3 +852,18 @@ sentence-case bio and Projects section replace the longer intro.
   of pointer movement at 1280×800 against 8b1b162 with the same intro markup.
   Outside reading mode all 19,008 sampled terrain points matched. The original
   longer bio changes the text mask bounds slightly (0.32px max in that run).
+
+## Revision 175 · design/clock-and-discoveries
+
+The intro now reads “Lately, I've been thinking about how machines learn”
+with no final period. Balanced wrapping avoids a one-word last line.
+The font, melt and time controls are unchanged.
+
+Snoopy selects The Avalanches feat. Portraits Of Tracy, “Can’t Get Over
+Losing You” (x4rlDzJshXY), then Sweet Trip on the next click. Opening the
+loss landscape starts “Movement 3” from Promises (gjjafth4b4Y) with the
+dot motion. Closing it leaves playback alone. Both songs enter the existing
+cycle without adding to the photo count. The other tracks are unchanged.
+The site uses the original Opus streams remuxed from the two supplied links.
+Verified full audio decodes, cover loads, song navigation, touch and keyboard
+activation at 1280, 390 and 320px. Design only.

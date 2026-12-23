@@ -43,6 +43,7 @@
   function show(value){
     if(value&&hasCard&&!window.photoJourney.open(config.id))return;
     open=value;
+    if(open)config.action();
     if(!hasCard){
       started=performance.now();
       target.setAttribute('aria-pressed',String(open));
@@ -52,12 +53,12 @@
     }else{
       card.hidden=!open;
       target.setAttribute('aria-expanded',String(open));
-      if(open){config.action();card.querySelector('.hill-close').focus({preventScroll:true});}
+      if(open)card.querySelector('.hill-close').focus({preventScroll:true});
     }
     update();
   }
   target.addEventListener('click',()=>show(!open));
-  target.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(!open);}});
+  target.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)show(!open);}});
   target.addEventListener('pointerenter',()=>{hover=true;});target.addEventListener('pointerleave',()=>{hover=false;});
   target.addEventListener('focus',()=>{focused=true;});target.addEventListener('blur',()=>{focused=false;});
   if(hasCard)card.querySelector('.hill-close').addEventListener('click',()=>{show(false);target.focus({preventScroll:true});});
@@ -127,7 +128,7 @@
   }
   function tick(){if(!document.hidden)update();requestAnimationFrame(tick);}tick();
   }
-  landmark({id:'valley-hint',label:'loss landscape?',hintLabel:'loss landscape?',hint:[.770,.558],
+  landmark({id:'valley-hint',action:()=>window.playMinimumSong(),label:'loss landscape?',hintLabel:'loss landscape?',hint:[.770,.558],
     ridge:[[.697,.547],[.717,.551],[.738,.556],[.756,.559],[.770,.558],[.786,.554],[.802,.547],[.817,.538],[.833,.528]],
     bottom:[[.825,.588],[.713,.590]]});
   landmark({id:'lake-song',hitPadding:72,hint:[.343,.847],anchor:[.343,.847],caption:'time?',src:'/assets/lake-time.jpg',alt:'Vintage computers, game consoles and controllers scattered across a room',label:'time photograph and play Weird Fishes',action:()=>window.playLakeSong(),

@@ -20,7 +20,7 @@ h1{font-size:16px;font-weight:normal;margin:0;letter-spacing:.015em;text-shadow:
 #still:hover{opacity:1;}
 #still:focus-visible{outline:none;text-decoration:underline;text-underline-offset:5px;}
 .intro{position:relative;margin:24px 0 0 calc(var(--side) + 96px);width:330px;max-width:calc(100% - 2 * var(--side));}
-.bio{font-size:16px;line-height:1.5;text-shadow:0 2px 15px #19283199;}
+.bio{text-wrap:balance;font-size:16px;line-height:1.5;text-shadow:0 2px 15px #19283199;}
 p{margin:0 0 .75em;}
 .social-links{display:flex;gap:10px;margin-top:16px;align-items:center;}
 .social-links a{color:inherit;display:grid;place-items:center;width:26px;height:30px;opacity:.75;transition:opacity .2s;}
