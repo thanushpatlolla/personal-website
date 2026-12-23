@@ -179,6 +179,7 @@
         </div>
         <div class="edit-actions">
           <button class="word" id="match" aria-pressed="false" title="Transpose all pitched clips toward G major / E minor">Match keys</button>
+          <button class="word" id="fit" title="Fit the cut to the nearest beat length">Fit beat</button>
           <button class="word" id="repeat" aria-pressed="false">Loop clip</button>
           <button class="word" id="reset">Reset</button>
         </div>
@@ -217,7 +218,7 @@
         <div class="transport">
           <button id="run" aria-label="Play pattern">▶</button>
           <button id="arm" aria-pressed="false" title="Record your playing in a loop">● record</button>
-          <div id="beats" aria-hidden="true"></div>
+          <button id="beats" title="Edit pattern" aria-label="Edit pattern"></button>
           <output id="position" aria-label="Playing bar"></output>
           <button id="tempo" aria-expanded="false">77 bpm</button>
         </div>
@@ -226,10 +227,14 @@
           <label>Swing <input type="range" id="swing" min="0" max=".4" step=".01" value="0"></label>
         </div>
         <div class="edit-actions">
-          <button id="songs">examples</button><button id="undo" disabled>undo</button>
-          <button id="clear" disabled>clear</button><button id="save">save wav ↓</button>
+          <button id="songs">examples</button><button id="starter" hidden>+ drums</button><button id="undo" disabled>undo</button>
+          <button id="clear" disabled>clear</button><button id="files" aria-expanded="false">save ↑</button>
         </div>
         <div id="examples" hidden></div>
+        <div id="exports" hidden>
+          <button id="save">WAV loop ↓</button><button id="write">project ↓</button><button id="read">open project…</button>
+          <input type="file" hidden id="project-file" accept=".json,application/json">
+        </div>
       </div>
     </section>
     <script src="/melt-field.js?v=135" defer></script>

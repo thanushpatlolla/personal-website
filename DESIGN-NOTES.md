@@ -1116,3 +1116,23 @@ is under consideration. The branch still stacks the two sections.
   Enter /?play=switchbacks, /?play=afterimage or /?play=snowmelt to open
   one silently. Audition in the examples menu, then choose Your loop to
   return. Only arrangements using discovered sources are available.
+
+### Play and save
+
+- The save menu exports one exact loop as a WAV or downloads a compact
+  editable JSON score. The score stores parameters and source references.
+  Opening one prepares the audio before switching to a separate take.
+  Session switches preserve edits in RAM until the tab is reloaded.
+- Try + drums, then record, play A S D F J K L, and tap record again
+  to end overdubbing. A single record can have several voices. + clip
+  duplicates the selected cut onto a free key. Change the assignment
+  using the arrow beside the instrument name. The record plays its
+  most recently selected cut. Tap fit to retime the cut to a beat
+  subdivision at the current tempo. A new tempo does not resync cuts.
+- The mix responds to fader changes during sustained notes. Loop clip
+  uses a native looping audio buffer with a precomputed envelope.
+- In local headless Chrome, each of 18 screen sizes scheduled all notes
+  across four repetitions of the three examples. All 54 WAV lengths
+  matched the intended bars and sample rate. These are browser timing
+  tests, not measurements of device speaker latency. Session score
+  round trips use decoded audio, so compare PCM with a small tolerance.

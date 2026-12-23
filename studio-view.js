@@ -1,3 +1,4 @@
+import {scoreFile,parseScore,restoreScore} from './session.js';
 import {ridgeEditor} from './ridge.js';
 import {records,original,clamp,defaults,getSource,unload,slice,prepare,mixer,stepTime,renderLoop} from './instrument.js';
 import {waveEditor} from './waveform.js';
@@ -13,7 +14,7 @@ let bank=new Map();
 const clipFor=id=>bank.get(id)||clips.find(c=>c.id===id);
 const byKey=key=>clips.find(c=>c.key===key);
 const wave=waveEditor(audio=>{
-  selected.raw=slice(audio,selected.start,selected.length);
+  selected.raw=slice(audio,selected.start,selected.length);adjustments();
   updateSound(selected,true);
 });
 let clips=[],selected,full,matched=false,repeat=false,solo,tab='trim',active=false,resume=false;
@@ -30,7 +31,10 @@ function button(label,action,title=label){
   return el;
 }
 function message(text){
-  $('cut-message').textContent=text;
+  $('cut-message').textContent=text||({
+    trim:'Drag either end to trim · tap the lower wave to seek',
+    mix:'Double-click a slider to reset it'
+  })[tab]||'';
 }
 function catchError(error){
   if(error.name==='AbortError')return;
@@ -65,7 +69,8 @@ function animate(){
   }
   const voice=mix.voices.get(selected.key);
   if(voice||pulse){
-    const t=voice?clamp((now-voice.time)/(voice.end-voice.time),0,1):null;
+    const elapsed=voice?Math.max(0,(now-voice.time)/voice.duration):0;
+    const t=voice?(voice.src.loop?elapsed%1:Math.min(elapsed,1)):null;
     pulse=!!voice;
     $('audition').querySelector('span').textContent=voice?'Ⅱ':'▶';
     if(tab==='trim')wave.head(voice&&selected.reverse?1-t:t);
@@ -97,15 +102,11 @@ function hit(clip,record=true,at=performance.now()){
       if(index>=next)skip.add(index+'/'+clip.key);
       schedule();
     }
-    const voice=mix.note(clip,now);
+    const loop=!record&&repeat;
+    if(loop)previewKey=clip.key;
+    else if(previewKey===clip.key)stopPreview();
+    mix.note(clip,now,1,0,loop);
     flash(clip,now);
-    if(!record&&repeat&&voice){
-      // Retrigger the envelope along with the sample.
-      previewKey=clip.key;
-      voice.src.addEventListener('ended',()=>{
-        if(active&&repeat&&previewKey===clip.key&&pending.get(clip.key)===ticket)hit(clip,false);
-      });
-    }
   };
   if(clip.sound)play();
   else prepare(clip,matched).then(play).catch(catchError);
@@ -113,6 +114,7 @@ function hit(clip,record=true,at=performance.now()){
 function stopPreview(){
   if(previewKey){
     pending.delete(previewKey);mix?.stop(previewKey);previewKey=null;
+    repeat=false;pressed($('repeat'),false);
   }
 }
 function audition(){
@@ -152,7 +154,8 @@ function drawRecords(){
     const disc=document.createElement('i'),cover=document.createElement('img'),label=document.createElement('span');
     cover.src='/assets/'+track.cover;cover.alt='';cover.draggable=false;disc.append(cover);
     label.textContent=clip.key;
-    el.append(disc,label);row.append(el);
+    const role=document.createElement('em');role.textContent=record.role;
+    el.append(disc,label,role);row.append(el);
     const play=e=>{const item=clipFor(record.id);hit(item,true,e.timeStamp);choose(item);};
     const describe=()=>{if(!armed)$('tips').textContent=clipFor(record.id).role+' · '+track.title;};
     el.onpointerenter=describe;el.onfocus=describe;
@@ -234,11 +237,15 @@ function choose(clip){
   if(same)return;
   const ticket=++loading;
   message('Opening the record…');
-  getSource(clip.id).then(audio=>{
+  // Fast finger-drumming should use the small cuts, not fetch seven masters.
+  setTimeout(()=>{
     if(ticket!==loading||!active)return;
-    full=audio;wave.set(clip,full);drawKeys();if(tab==='score')grid();else message('');
-    $('add-cut').disabled=!full||clips.length>=keys.length;
-  }).catch(catchError);
+    getSource(clip.id).then(audio=>{
+      if(ticket!==loading||!active)return;
+      full=audio;wave.set(clip,full);drawKeys();if(tab==='score')grid();else message('');
+      $('add-cut').disabled=!full||clips.length>=keys.length;
+    }).catch(catchError);
+  },150);
 }
 function setTab(name){
   tab=name;
@@ -254,6 +261,16 @@ for(const el of $all('#editor nav button'))el.onclick=()=>setTab(el.dataset.tab)
 $('add-cut').onclick=()=>addClip();
 $('add-intro').onclick=()=>addClip(true);
 $('audition').onclick=audition;
+function fitLength(){
+  const beats=selected.length*bpm/60;
+  const target=2**Math.round(Math.log2(beats));
+  const display=target>=1?target:'1/'+Math.round(1/target);
+  return {speed:beats/target,label:'Fit '+display+(target>1?' beats':' beat')};
+}
+$('fit').onclick=()=>{
+  selected.speed=fitLength().speed;
+  adjustments();updateSound(selected,!running);
+};
 $('repeat').onclick=()=>{
   repeat=!repeat;pressed($('repeat'),repeat);
   if(repeat)hit(selected,false);else stopPreview();
@@ -265,7 +282,7 @@ $('reset').onclick=()=>{
 };
 $('match').onclick=()=>{
   matched=!matched;pressed($('match'),matched);
-  for(const clip of clips)updateSound(clip);
+  for(const clip of clips)updateSound(clip,clip===selected&&repeat);
   adjustments();
   message(matched?'G major / E minor · estimated from each cut · drums unchanged':'Original tuning');
 };
@@ -290,6 +307,7 @@ function adjustments(){
   for(const [field,,,,,display] of tones){
     $(field).value=selected[field];$(field+'-value').textContent=display(selected[field]);
   }
+  $('fit').textContent=fitLength().label;
   $('speed').value=selected.speed;$('pitch').value=selected.pitch;
   $('rate').textContent=selected.speed.toFixed(2)+'×';
   const shift=matched?selected.sound?.shift||0:0;
@@ -299,13 +317,22 @@ function adjustments(){
   $('match').textContent=matched?'✓ matched':'Match keys';
 }
 for(const el of $all('.adjust input')){
-  el.oninput=()=>{selected[el.id]=+el.value;adjustments();};
-  el.onchange=()=>updateSound(selected,!running);
+  const live=!['speed','pitch','attack','release'].includes(el.id);
+  el.oninput=()=>{
+    selected[el.id]=+el.value;
+    if(live)mix?.move(selected,el.id);
+    adjustments();
+  };
+  el.onchange=()=>{
+    if(!live||!mix?.voices.has(selected.key))updateSound(selected,!running||repeat);
+  };
   el.ondblclick=()=>{selected[el.id]=defaults[el.id];adjustments();updateSound(selected,!running);};
 }
 $('reverse').onclick=()=>{selected.reverse=!selected.reverse;adjustments();updateSound(selected,!running);};
-$('mute').onclick=()=>{selected.mute=!selected.mute;if(selected.mute)mix?.stop(selected.key);adjustments();};
-$('solo').onclick=()=>{solo=solo===selected.key?null:selected.key;adjustments();};
+$('mute').onclick=()=>{selected.mute=!selected.mute;if(selected.mute){stopPreview();mix?.stop(selected.key);}adjustments();};
+$('solo').onclick=()=>{solo=solo===selected.key?null:selected.key;
+  if(solo)for(const c of clips)if(!audible(c))mix?.stop(c.key);
+  adjustments();};
 $('dry').onclick=()=>{
   for(const [field] of tones)selected[field]=defaults[field];
   selected.reverse=selected.mute=false;solo=null;
@@ -411,7 +438,9 @@ function grid(){
     for(let i=0;i<16;i++)row.append(cellFor(clip,bar*16+i));
     roll.append(row);
   }
-  roll.scrollTop=top;
+  const rowHeight=roll.firstChild?.offsetHeight||0;
+  const rowTop=clips.indexOf(selected)*rowHeight;
+  roll.scrollTop=rowTop<top?rowTop:Math.max(top,rowTop+rowHeight-roll.clientHeight);
   $('bar').textContent='bar '+(bar+1)+' / '+bars;
   pressed($('bar'),follow);
   $('bar').title=follow?'Keep this bar in view':'Follow the playing bar';
@@ -497,7 +526,7 @@ function stop(){
   flashes.length=0;showBeat(-1);controls();
 }
 function controls(){
-  $('arm').textContent=armed?'● recording':'● record';
+  $('arm').textContent=armed?(running?'● recording':'● ready'):'● record';
   pressed($('arm'),armed);
   $('run').textContent=running?'Ⅱ':'▶';
   $('run').setAttribute('aria-label',running?'Stop pattern':'Play pattern');
@@ -505,24 +534,88 @@ function controls(){
   $('clear').disabled=$('save').disabled=!notes.length;
   $('undo').disabled=!history.length;
   $('tips').textContent=armed?running?'Overdub · tap record to finish':'Play your first hit to begin':'Play the records or press their keys';
+  $('collection').classList.toggle('recording',armed);
+  const starter=!!clipFor('weird')&&!notes.length&&!history.length&&!armed;
+  $('starter').hidden=!starter;
+  $('undo').hidden=$('clear').hidden=starter;
   for(const el of $('beats').children)el.classList.toggle('filled',notes.some(n=>n.step%16===+el.dataset.step));
 }
 for(let i=0;i<16;i++){
   const el=document.createElement('i');el.dataset.step=i;$('beats').append(el);
 }
 $('arm').onclick=()=>{enable();armed=!armed;firstPress=null;recordTake=false;controls();};
+$('beats').onclick=()=>setTab('score');
+$('starter').onclick=()=>{
+  const drums=clipFor('weird');
+  if(!drums)return;
+  enable();checkpoint();
+  for(let i=0;i<bars*16;i+=8)notes.push({key:drums.key,step:i,pitch:0,level:i%16?.88:1});
+  setTab('score');controls();start();
+};
 $('run').onclick=()=>{
-  if(!notes.length&&!armed){setTab('score');message('Tap the dots to place your first notes');}
+  if(!notes.length&&!armed&&!running){
+    if(!$('starter').hidden){$('starter').click();return;}
+    setTab('score');message('Tap the dots to place your first notes');
+  }
   if(running)stop();else start();
 };
-$('tempo').onclick=()=>{
-  $('examples').hidden=true;$('timing').hidden=!$('timing').hidden;
-  $('tempo').setAttribute('aria-expanded',String(!$('timing').hidden));
+function fileDownload(blob,name){
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function menus(id){
+  for(const [target,control] of [['examples','songs'],['timing','tempo'],['exports','files']]){
+    const show=id===target&&$(target).hidden;
+    $(target).hidden=!show;
+    $(control).setAttribute('aria-expanded',String(show));
+  }
+}
+$('songs').onclick=()=>menus('examples');
+$('files').onclick=()=>menus('exports');
+$('tempo').onclick=()=>menus('timing');
+document.addEventListener('pointerdown',event=>{
+  if(active&&!event.target.closest('#tape'))menus();
+});
+$('write').onclick=()=>{
+  const data=scoreFile({clips,notes,bars,bpm,swing,matched,solo,selected});
+  fileDownload(new Blob([data],{type:'application/json'}),'landscape-'+bpm+'.json');
+  menus();
+};
+$('read').onclick=()=>$('project-file').click();
+$('project-file').onchange=async e=>{
+  const file=e.target.files[0];if(!file||!active)return;
+  e.target.value='';
+  const version=++projectVersion,previous=project;
+  menus();
+  try{
+    if(file.size>512000)throw new Error();
+    const state=parseScore(await file.text());
+    if(!active||version!==projectVersion)return;
+    if(state.clips.some(c=>!clipFor(c.id))){
+      message('Find the remaining records before opening this project.');return;
+    }
+    const used=new Set(state.clips.map(c=>c.id));
+    for(const r of records)if(clipFor(r.id)&&!used.has(r.id)){
+      const key=[...keys].find(k=>!state.clips.some(c=>c.key===k));
+      if(!key)break;
+      state.clips.push({...initial(r),key});
+    }
+    const name='Take '+(1+[...sessions.keys()].filter(k=>k.startsWith('Take ')).length);
+    stop();message('Opening your project…');
+    await restoreScore(state,()=>active&&version===projectVersion);
+    if(!active||version!==projectVersion)return;
+    sessions.set(name,state);
+    await loadExample({name},false);
+  }catch(err){
+    if(err.name!=='AbortError'&&active&&version===projectVersion&&project===previous)
+      message('Couldn’t read that project. Your loop is still here.');
+  }
 };
 $('bpm').oninput=()=>{
   const value=+$('bpm').value;firstPress=null;
   if(running)origin=audio.currentTime-(audio.currentTime-origin)*bpm/value;
-  bpm=value;mix?.tempo(bpm);controls();
+  bpm=value;mix?.tempo(bpm);controls();adjustments();
 };
 $('swing').oninput=()=>swing=+$('swing').value;
 $('save').onclick=async()=>{
@@ -532,31 +625,26 @@ $('save').onclick=async()=>{
   $('save').textContent='rendering…';
   try{
     await Promise.all(state.clips.map(clip=>{clip.job=null;return prepare(clip,matched);}));
-    const url=URL.createObjectURL(await renderLoop(state));
-    const link=document.createElement('a');link.href=url;link.download=name+'-'+state.bpm+'.wav';link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    fileDownload(await renderLoop(state),name+'-'+state.bpm+'.wav');menus();
   }catch(err){catchError(err);}
-  finally{$('save').textContent='save wav ↓';}
-};
-$('songs').onclick=()=>{
-  $('timing').hidden=true;$('examples').hidden=!$('examples').hidden;
-  $('tempo').setAttribute('aria-expanded','false');
+  finally{$('save').textContent='WAV loop ↓';}
 };
 function examplesList(){
   const list=$('examples');
   list.replaceChildren();
   $('songs').textContent=project==='Your loop'?'examples ↑':project+' ↑';
-  for(const example of [{name:'Your loop'},...examples]){
+  const imports=[...sessions.keys()].filter(k=>k.startsWith('Take ')).map(name=>({name}));
+  for(const example of [{name:'Your loop'},...examples,...imports]){
     const el=button(example.name,()=>loadExample(example,true));
     pressed(el,example.name===project);
-    el.disabled=example.name!=='Your loop'&&!arrange(example,clips,records,defaults);
+    el.disabled=!!example.clips&&!arrange(example,clips,records,defaults);
     if(el.disabled)el.title='Find more records to play this arrangement';
     list.append(el);
   }
 }
 async function loadExample(example,play){
   const name=example.name;
-  $('examples').hidden=true;
+  menus();
   if(play)enable();
   if(name===project){if(play&&!running)start();return;}
   const state=sessions.get(name)||arrange(example,clips,records,defaults);
@@ -606,7 +694,7 @@ export function open(){
 export function close(){
   if(!active)return;
   stop();ridge.close();cancelAnimationFrame(frame);mix?.disconnect();mix=null;
-  toggleView(false);showPins();
+  projectVersion++;menus();toggleView(false);showPins();
   unload();full=null;loading++;wave.set(null,null);
   if(resume)$('song').play().catch(()=>{});
 }

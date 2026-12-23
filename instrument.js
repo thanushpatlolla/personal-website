@@ -119,51 +119,79 @@ export function mixer(ctx,bpm){
   feedback.gain.value=.41;damping.frequency.value=3800;
   echo.connect(damping).connect(feedback).connect(echo);
   damping.connect(bus);
-  const voices=new Map();
-  function stop(key,time=ctx.currentTime){
-    const voice=voices.get(key);
-    if(!voice)return;
-    if(time<voice.end){
-      const t=Math.max(time,voice.time);
-      voice.kill.gain.setValueAtTime(1,t);
-      voice.kill.gain.linearRampToValueAtTime(0,t+.009);
-      voice.src.stop(t+.01);
-    }
+  const voices=new Map(),ringing=new Set();
+  function cut(voice,time){
+    if(!voice||time>=voice.end)return;
+    const t=Math.max(time,voice.time);
+    voice.kill.gain.cancelScheduledValues(t);
+    voice.kill.gain.setValueAtTime(time<voice.time?0:1,t);
+    voice.kill.gain.linearRampToValueAtTime(0,t+.009);
+    voice.src.stop(t+.01);voice.end=t+.01;
+  }
+  function stop(key){
+    for(const voice of ringing)if(voice.key===key)cut(voice,ctx.currentTime);
     voices.delete(key);
   }
-  function note(clip,time,level=1,extra=0){
+  function note(clip,time,level=1,extra=0,loop=false){
     if(!clip.sound||clip.mute)return;
     const {buffer,ratio,gain}=clip.sound;
-    stop(clip.key,time);
+    cut(voices.get(clip.key),time);
     const src=ctx.createBufferSource(),env=ctx.createGain(),kill=ctx.createGain();
     const pan=ctx.createStereoPanner(),lp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter();
-    src.buffer=buffer;src.playbackRate.value=ratio*2**(extra/12);
-    const duration=buffer.duration/src.playbackRate.value,end=time+duration;
-    const peak=level*gain*clip.volume;
+    src.playbackRate.value=ratio*2**(extra/12);
+    const duration=buffer.duration/src.playbackRate.value;
+    const peak=level*gain;
     const rise=Math.min(clip.attack,duration*.48);
-    env.gain.setValueAtTime(0,time);
-    env.gain.linearRampToValueAtTime(peak,time+rise);
-    env.gain.setValueAtTime(peak,Math.max(time+rise,end-clip.release));
-    env.gain.linearRampToValueAtTime(0,end);
+    const fall=Math.min(clip.release,duration-rise);
+    if(loop){
+      // Bake only the envelope into a copy so the audio thread wraps each
+      // cut exactly, even if a browser frame or JS timer is delayed.
+      const copy=ctx.createBuffer(buffer.numberOfChannels,buffer.length,buffer.sampleRate);
+      for(let c=0;c<buffer.numberOfChannels;c++){
+        const x=copy.getChannelData(c);
+        x.set(buffer.getChannelData(c));
+        const a=rise/duration*x.length,b=fall/duration*x.length;
+        for(let i=0;i<a;i++)x[i]*=i/a;
+        for(let i=0;i<b;i++)x[x.length-1-i]*=i/b;
+      }
+      src.buffer=copy;src.loop=true;env.gain.value=peak;
+    }else{
+      src.buffer=buffer;
+      env.gain.setValueAtTime(0,time);
+      env.gain.linearRampToValueAtTime(peak,time+rise);
+      env.gain.setValueAtTime(peak,time+duration-fall);
+      env.gain.linearRampToValueAtTime(0,time+duration);
+    }
+    const levelNode=ctx.createGain();
+    levelNode.gain.value=clip.volume;
     pan.pan.value=clip.pan;
     hp.type='highpass';hp.frequency.value=clip.highpass;lp.frequency.value=clip.lowpass;
     hp.Q.value=lp.Q.value=-3;
-    src.connect(hp).connect(lp).connect(env).connect(kill).connect(pan).connect(bus);
-    for(const [destination,value] of [[echo,clip.echo],[space,clip.space]]){
-      if(!value)continue;
-      const send=ctx.createGain();send.gain.value=value;
-      pan.connect(send).connect(destination);
+    src.connect(hp).connect(lp).connect(env).connect(kill).connect(levelNode).connect(pan).connect(bus);
+    const params={volume:levelNode.gain,pan:pan.pan,highpass:hp.frequency,lowpass:lp.frequency};
+    for(const [destination,field] of [[echo,'echo'],[space,'space']]){
+      if(!clip[field]&&ctx instanceof OfflineAudioContext)continue;
+      const send=ctx.createGain();send.gain.value=clip[field];
+      pan.connect(send).connect(destination);params[field]=send.gain;
     }
-    const voice={src,kill,time,end};
-    voices.set(clip.key,voice);
-    src.onended=()=>{if(voices.get(clip.key)===voice)voices.delete(clip.key);};
+    const voice={key:clip.key,src,kill,time,duration,params,end:loop?Infinity:time+duration};
+    voices.set(clip.key,voice);ringing.add(voice);
+    src.onended=()=>{
+      ringing.delete(voice);
+      if(voices.get(clip.key)===voice)voices.delete(clip.key);
+    };
     src.start(time);
     return voice;
   }
-  function stopAll(){
-    for(const key of voices.keys())stop(key);
+  function move(clip,field){
+    for(const voice of ringing)if(voice.key===clip.key)
+      voice.params[field]?.setTargetAtTime(clip[field],ctx.currentTime,.014);
   }
-  return {note,stop,stopAll,voices,tempo:bpm=>echo.delayTime.setTargetAtTime(45/bpm,ctx.currentTime,.08),
+  function stopAll(){
+    for(const voice of ringing)cut(voice,ctx.currentTime);
+    voices.clear();
+  }
+  return {note,stop,stopAll,voices,move,tempo:bpm=>echo.delayTime.setTargetAtTime(45/bpm,ctx.currentTime,.08),
     disconnect(){stopAll();limit.disconnect();feedback.disconnect();}};
 }
 export const stepTime=(step,bpm,swing)=>15/bpm*(step+(step%2?swing:0));
