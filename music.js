@@ -51,10 +51,11 @@
     const ticket=++request,t=tracks[key];audio.pause();current=key;
     updateNavigation();
     const title=document.querySelector('.music-title');
-    if(key==='sweet')title.innerHTML='To All the Dancers of the World, <br>a Round Form of Fantasy';
+    if(key==='sweet')title.innerHTML='To All the Dancers of the World,<br>a Round Form of Fantasy';
     else title.textContent=t.title;
     document.querySelector('.music-artist').replaceChildren(document.createTextNode(t.artist+' '),status);
     const cover=document.querySelector('.record-cover img');
+    cover.addEventListener('load',()=>document.dispatchEvent(new Event('musicchange')),{once:true});
     cover.src='/assets/'+t.cover;cover.alt=t.alt;
     audio.src='/assets/'+t.src;audio.currentTime=t.start;sync();
     if(!resume)return ticket===request;

@@ -6,7 +6,8 @@
   const still = document.querySelector('#still');
   const intro=document.querySelector('.intro');
   const listener=document.querySelector('#listener');
-  let readingBox,readingHover=false,readingPinned=false,clarity=0,descent=0;
+  let readingBox,readingHover=false,readingPinned=false,readingProgress=0,clarity=0;
+  const readingDepth=46; // CSS pixels, near the mean descent of the melted type.
   const note = document.querySelector('#time-note');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   // Load clear, then immediately melt; reduced-motion preference stays still.
@@ -37,47 +38,62 @@
     const now=new Date();return now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
   }
   let last = 0, elapsed = 0, handTime = localClockSeconds(), frame;
-  let W = 1, H = 1, lakeRegion=null, easterRegions=[], clockBox, ready = false, rebuilding = false;
+  let W = 1, H = 1, timeBounds=null, controlRegions=[], lakeRegion=null, easterRegions=[], clockBox, ready = false, rebuilding = false;
   const material=new MeltField();
   const feel=new MeltFeel();
   const motionSettings={speed:1.633,sway:1,wave:1.0125,smoothing:0,persistence:1};
   let manualMelt=null,fluidActive=false,geometryDirty=true,pauseTween=null;
   const currentMelt=()=>pauseTween?pauseTween.from*(1-pauseTween.progress*pauseTween.progress*(3-2*pauseTween.progress)):(manualMelt===null?(paused?0:1-energy):manualMelt);
   const timing={frameMs:0,frames:0};
-  let hoverPointer=null;
+  let hoverPointer=null,clockHintDismissed=false;
   const hint=document.createElementNS('http://www.w3.org/2000/svg','svg');
   hint.id='interaction-hints';hint.setAttribute('aria-hidden','true');
-  const clockCue=document.createElementNS(hint.namespaceURI,'text');
-  clockCue.id='clock-cue';
-  clockCue.setAttribute('text-anchor','middle');
-  clockCue.setAttribute('fill','currentColor');
-  hint.append(clockCue);
+  hint.innerHTML='<defs><marker id="wind-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#171b19"/></marker></defs><path id="time-underline" fill="none" stroke="currentColor"/><g id="wind-hint"><path fill="none" stroke="currentColor" marker-end="url(#wind-arrow)"/></g><text id="clock-cue" text-anchor="middle" fill="currentColor">click</text>';
   document.body.append(hint);
+  const timeUnderline=hint.querySelector('#time-underline'),windHint=hint.querySelector('#wind-hint'),clockCue=hint.querySelector('#clock-cue');
   function updateHints(m){
     if(!ready)return;
     hint.setAttribute('viewBox',`0 0 ${W} ${H}`);hint.style.height=H+'px';
-    const p=hoverPointer;
-    const onClock=holding||keyWinding||clock.matches(':focus-visible')||
-      (p&&nearShape(boundary((u,v)=>watchPoint(u,v,m),.09,.01,.91,.99),p.x,p.y,24));
-    const atLimit=(holding||keyWinding)&&(charge>=.999||defocus===softLimit);
-    const cue=atLimit?'keep turning…':onClock?'↺ clear   ·   melt ↻':'↺ turn the clock';
-    if(clockCue.textContent!==cue)clockCue.textContent=cue;
-    document.body.style.cursor=holding?'grabbing':onClock?'grab':'';
+    clockCue.textContent=meltEnabled||m>.025?'↺ turn':'click';
     const cueRim=clockRimPoints.map(([u,v])=>watchPoint(u,v,m));
     if(cueRim.length){
       clockCue.setAttribute('x',(Math.min(...cueRim.map(p=>p[0]))+Math.max(...cueRim.map(p=>p[0])))/2);
       clockCue.setAttribute('y',Math.max(...cueRim.map(p=>p[1]))+24);
     }
+    const p=hoverPointer,focus=document.activeElement;
+    const pointerOnClock=p&&nearShape(boundary((u,v)=>watchPoint(u,v,m),.09,.01,.91,.99),p.x,p.y,24);
+    if(p&&!pointerOnClock)clockHintDismissed=false;
+    const onClock=holding||keyWinding||(!clockHintDismissed&&((focus===clock&&clock.matches(':focus-visible'))||pointerOnClock));
+    const b=still.getBoundingClientRect();
+    const onTime=(focus===still&&still.matches(':focus-visible'))||(p&&contains(boundary((x,y)=>flow(x,y,m,'text'),b.left-28,b.top+scrollY-22,b.right+28,b.bottom+scrollY+22),p.x,p.y));
+    timeUnderline.style.display=onTime&&W>760?'':'none';windHint.style.display=onClock?'':'none';
+    if(onTime){let d='';for(let i=0;i<=16;i++){const a=flow(b.left+12+(b.width-12)*i/16,b.bottom+scrollY+3,m,'text');d+=(i?'L':'M')+a[0]+','+a[1];}timeUnderline.setAttribute('d',d);}
+    if(onClock){
+      // The arc is attached to UV points just outside the painted rim, so it
+      // shares every deformation, perspective change and mouse pull of the dial.
+      const edge=clockRimPoints;
+      if(edge.length<2)return;
+      let d='';
+      for(let j=0;j<edge.length-1;j++)for(let i=0;i<8;i++){
+        const t=i/8,a=edge[Math.max(0,j-1)],b=edge[j],c=edge[j+1],e=edge[Math.min(edge.length-1,j+2)];
+        const curve=k=>.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-e[k])*t*t+(-a[k]+3*b[k]-3*c[k]+e[k])*t*t*t);
+        const q=watchPoint(curve(0),curve(1),m);
+        d+=(d?'L':'M')+q[0]+','+q[1];
+      }
+      windHint.removeAttribute('transform');windHint.querySelector('path').setAttribute('d',d);
+    }
+    const onLink=p&&readingHover&&paintedLink(p.x,p.y,m);
+    document.body.style.cursor=onClock?'grab':onTime||onLink?'pointer':'';
   }
   function overCopy(event){
     if(!ready||!readingBox||event.target.closest('.hill-ui,.music,#still,#clock'))return false;
-    const b=readingBox,x=event.clientX,y=event.clientY+scrollY-descent;
-    return x>b.left-12&&x<b.right+12&&y>b.top-22&&y<b.bottom+30;
+    const b=readingBox,x=event.clientX,y=event.clientY+scrollY;
+    return x>b.left-16&&x<b.right+16&&y>b.top-10&&y<b.bottom+80*currentMelt()+12;
   }
   document.addEventListener('pointermove',e=>{
     hoverPointer=e.target.closest('.music,#still,.hill-ui')?null:{x:e.clientX,y:e.clientY+scrollY};
     readingHover=e.pointerType!=='touch'&&!holding&&overCopy(e);
-    if(ready&&paused)updateHints(currentMelt());
+    if(ready)updateHints(currentMelt());
   },{passive:true});
   document.addEventListener('pointerleave',()=>{hoverPointer=null;readingHover=false;if(ready)updateHints(currentMelt());});
   document.addEventListener('keydown',e=>{
@@ -106,7 +122,7 @@
     precision mediump float;
     #endif
     uniform vec2 resolution;
-    uniform float terrain;
+    uniform float terrain; uniform float meltTint;
     varying vec2 tex; varying float light;
     uniform sampler2D image; uniform float night; uniform float sunset; uniform float isClock; uniform float clockWarm;
     void main(){vec4 c=texture2D(image,tex);if(c.a<.005)discard;
@@ -120,6 +136,7 @@
         c.rgb=mix(c.rgb,(c.rgb-.5)*.86+.5,clockWarm);
         c.rgb=mix(c.rgb,vec3(.55,.54,.45),clockWarm*.17);
       }
+      c.rgb=mix(c.rgb,c.rgb*vec3(.65,.75,.88),meltTint);
       // Warm the horizon first, retaining the silhouettes through blue hour.
       float horizon=1.-smoothstep(.0,.31,abs(tex.y-.43));
       c.rgb+=sunset*horizon*vec3(.16,.033,-.04);
@@ -143,6 +160,7 @@
   const shade = gl.getAttribLocation(program,'shade');
   const night = gl.getUniformLocation(program,'night'), isClock = gl.getUniformLocation(program,'isClock');
   const terrain=gl.getUniformLocation(program,'terrain'),resolution=gl.getUniformLocation(program,'resolution');
+  const meltTint=gl.getUniformLocation(program,'meltTint');
   const sunset=gl.getUniformLocation(program,'sunset');
   const clockWarm=gl.getUniformLocation(program,'clockWarm');
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -166,6 +184,7 @@
   const warmWatch=originalWatch;
   const drapedWatch=new Image();drapedWatch.src='/assets/draped-clock-v1.png';
   const clockRimPoints=[];
+  const album=document.querySelector('.record-cover img');
   let watch=clockStyle==='draped'?drapedWatch:originalWatch;
   document.body.dataset.clock=clockStyle;
   clock.querySelector('img').src=watch.src;
@@ -193,15 +212,16 @@
   }
   function upload(t,c){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);}
   function paintText() {
-    const walker=document.createTreeWalker(intro,NodeFilter.SHOW_TEXT);
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
     let n;
     while((n=walker.nextNode())){
       const el=n.parentElement;
-      if(!n.textContent.trim()||el.closest('svg,.visually-hidden'))continue;
+      if(W<=760&&el.closest('#still'))continue;
+      if(!n.textContent.trim()||el.closest('script,style,svg,.landscape,#clock,.visually-hidden,.melt-ui,.hill-ui')||el.namespaceURI!=='http://www.w3.org/1999/xhtml')continue;
       const style=getComputedStyle(el);if(style.display==='none'||style.visibility==='hidden')continue;
       const range=document.createRange();let line='',left=0,top=0,height=0;
       ctx.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      ctx.shadowColor='#10283285';ctx.shadowBlur=2;ctx.fillStyle=style.color;ctx.textBaseline='alphabetic';
+      ctx.fillStyle=style.color;ctx.textBaseline='alphabetic';
       const flush=()=>{if(line)ctx.fillText(line,left,top+height*.79);line='';};
       for(let i=0;i<n.length;i++){
         range.setStart(n,i);range.setEnd(n,i+1);const r=range.getBoundingClientRect();
@@ -231,8 +251,19 @@
     }
     upload(sceneTexture,scene);
     ctx.clearRect(0,0,W,H);
-    ctx.save();paintText();ctx.restore();
+    const cover=album.getBoundingClientRect();
+    ctx.save();ctx.globalAlpha=.85;ctx.filter='saturate(.6)';
+    if(album.complete&&album.naturalWidth)ctx.drawImage(album,cover.left,cover.top+scrollY,cover.width,cover.height);ctx.restore();
+    paintText();
     for(const {svg,img} of icons){const b=svg.getBoundingClientRect();ctx.drawImage(img,b.left,b.top+scrollY,b.width,b.height);}
+    const focus=document.activeElement;
+    if(!(W<=760&&focus===still)&&focus&&!focus.closest('.melt-ui,.hill-ui')&&focus.matches('a:focus-visible,#still:focus-visible,.music button:focus-visible')){
+      const b=focus.getBoundingClientRect();ctx.strokeStyle='#fff1c9';ctx.lineWidth=1;
+      if(focus===still){
+        ctx.beginPath();ctx.moveTo(b.left+12,b.bottom+scrollY-3);
+        ctx.lineTo(b.right,b.bottom+scrollY-3);ctx.stroke();
+      }else ctx.strokeRect(b.left-4,b.top+scrollY-3,b.width+8,b.height+6);
+    }
     upload(textTexture,scene);
   }
   function paintWatch(){
@@ -281,7 +312,6 @@
     surface.style.height='0px';
     hint.style.height='0px';
     for(const layer of document.querySelectorAll('.hill-layer,.clock-clue'))layer.style.height='0px';
-    intro.style.translate='none';descent=0;
     W=innerWidth;
     if(W<=760)document.body.style.minHeight=Math.max(innerHeight,Math.ceil((intro.getBoundingClientRect().bottom+scrollY+115)/.549))+'px';
     else document.body.style.minHeight='';
@@ -331,6 +361,8 @@
       return [(b.left-12)/W,(b.top+scrollY-12)/H,(b.right+12)/W,(b.bottom+scrollY+12)/H,strength,65/W,65/H];
     });
     material.setMasks(masks);
+    const tb=still.getBoundingClientRect();timeBounds={left:tb.left,right:tb.right,top:tb.top+scrollY,bottom:tb.bottom+scrollY};
+    controlRegions=['.music','#still'].map(selector=>{const b=document.querySelector(selector).getBoundingClientRect();return {left:b.left-16,right:b.right+16,top:b.top+scrollY-16,bottom:b.bottom+scrollY+16};});
     resetFluid();resetAmbient();geometryDirty=true;captureScene();paintWatch();rebuilding=false;render(currentMelt());
   }
   const smooth=(a,b,x)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -537,6 +569,13 @@
       for(const b of easterRegions)protection=Math.max(protection,Math.exp(-(((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2)));
       p[0]=beforeX+(p[0]-beforeX)*(1-.85*protection);
       p[1]=beforeY+(p[1]-beforeY)*(1-.85*protection);
+      // Protect this control from mouse pulls, while letting ambient waves pass.
+      if(timeBounds){
+        const b=timeBounds;
+        const weight=smooth(b.left-65,b.left-12,x)*(1-smooth(b.right+12,b.right+65,x))*smooth(b.top-60,b.top-10,y)*(1-smooth(b.bottom+10,b.bottom+60,y));
+        p[0]=beforeX+(p[0]-beforeX)*(1-.86*weight);
+        p[1]=beforeY+(p[1]-beforeY)*(1-.86*weight);
+      }
     }
     if(manualMelt===null&&(!paused||pauseTween)&&ambientBlend>0){
       const u=p[0]/W,v=p[1]/H;
@@ -554,20 +593,25 @@
       const b=lakeRegion,weight=Math.exp(-(((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2));
       p[0]=x+(p[0]-x)*(1-.75*weight);p[1]=y+(p[1]-y)*(1-.75*weight);
     }
+    if(kind==='text')for(const b of controlRegions){
+      const weight=smooth(b.left-35,b.left,x)*(1-smooth(b.right,b.right+35,x))*smooth(b.top-35,b.top,y)*(1-smooth(b.bottom,b.bottom+35,y));
+      p[0]=x+(p[0]-x)*(1-.88*weight);p[1]=y+(p[1]-y)*(1-.88*weight);
+    }
+    // Leave the simulation running, including pointer waves. Only taper
+    // the final displacement inside the reader and its feathered margin.
     if(clarity>0){
-      // Flatten the type at its resting depth. Feather the surrounding terrain
-      // so the reading area has no visible rectangular edge.
       const b=readingBox;
-      const weight=kind==='text'?clarity:clarity*
-        smooth(b.left-105,b.left,x)*(1-smooth(b.right,b.right+105,x))*
-        smooth(b.top+descent-105,b.top+descent,y)*(1-smooth(b.bottom+descent,b.bottom+descent+105,y));
+      const dx=Math.max(0,b.left-x,x-b.right);
+      const dy=Math.max(0,b.top-y,y-b.bottom-(kind==='text'?0:readingDepth*m));
+      const weight=clarity*(1-smooth(18,158,Math.hypot(dx,dy)));
       p[0]+=(x-p[0])*weight;
-      p[1]+=(y+(kind==='text'?descent:0)-p[1])*weight;
+      // Settle the letters near their melted baseline so links stay in reach.
+      p[1]+=(y+(kind==='text'?readingDepth*m:0)-p[1])*weight;
     }
     return p;
   }
   document.addEventListener('pointermove',event=>{
-    if(!ready||holding||paused||readingHover||event.pointerType==='touch'||event.target.closest('.melt-ui,.hill-ui')){previousPointer=null;return;}
+    if(!ready||holding||paused||event.pointerType==='touch'||event.target.closest('.melt-ui,.hill-ui')){previousPointer=null;return;}
     const x=event.clientX,y=event.clientY+scrollY;
     if(previousPointer){
       const dx=x-previousPointer.x,dy=y-previousPointer.y,distance=Math.hypot(dx,dy);
@@ -666,12 +710,9 @@
     const started=performance.now();centerCache=null;
     const dirty=geometryDirty||melt!==lastGeometryMelt;
     gl.clearColor(.035,.075,.09,1);gl.clear(gl.COLOR_BUFFER_BIT);
-    const shift=Math.round(46*melt);
-    if(shift!==descent){descent=shift;intro.style.translate='0 '+descent+'px';}
+    gl.uniform1f(meltTint,melt*.12);
     const blur=defocus>0?'blur('+(1.8*defocus/softLimit).toFixed(2)+'px)':'none';
     if(surface.style.filter!==blur)surface.style.filter=blur;
-    const clear=clarity===1||melt<.001;
-    intro.classList.toggle('legible',clear);
     gl.uniform1f(clockWarm,clockStyle==='original'||clockStyle==='draped'?0:.45);
     gl.uniform1f(night,nightfall);
     gl.uniform1f(sunset,4*nightfall*(1-nightfall));
@@ -680,7 +721,7 @@
     gl.uniform1f(terrain,0);
     gl.uniform1f(sunset,0);
     gl.uniform1f(night,0);
-    if(!clear)mesh(textTexture,melt,false,dirty,true);
+    mesh(textTexture,melt,false,dirty,true);
     gl.uniform1f(night,nightfall*.46);
     mesh(watchTexture,melt,true,dirty||turn!==lastTurn||recoil!==lastRecoil);
     if(!listener.hidden){
@@ -716,9 +757,13 @@
         nightfall+=(targetNight-nightfall)*(1-Math.exp(-dt*9));
         geometryDirty=true;
       }
-      const reading=readingHover||readingPinned||intro.matches(':focus-within');
-      const amount=reading?Math.min(1,clarity+dt/.19):Math.max(0,clarity-dt/.55);
-      if(amount!==clarity){clarity=amount;geometryDirty=true;}
+      const reading=readingHover||readingPinned||(intro.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'));
+      const next=Math.max(0,Math.min(1,readingProgress+dt*(reading?1/1.6:-1/2)));
+      if(next!==readingProgress){
+        readingProgress=next;
+        clarity=smooth(0,1,next);
+        geometryDirty=true;
+      }
       energy+=(charge-energy)*(1-Math.exp(-dt*16));
       recoil*=Math.exp(-dt*19);
       if(!holding){turn*=Math.exp(-dt*10);}
@@ -739,7 +784,7 @@
     still.textContent=stopped?'let time pass':'pause time';
     still.setAttribute('aria-pressed',String(stopped));
   }
-  function refreshTimeControl(){syncTimeControl();if(ready)geometryDirty=true;}
+  function refreshTimeControl(){syncTimeControl();if(ready){captureScene();geometryDirty=true;}}
   function setPaused(value) {
     const from=currentMelt(),wasTransitioning=!!pauseTween;
     pauseTween=null;
@@ -759,6 +804,7 @@
       else {charge=energy=1;resetFluid();resetAmbient();}
       geometryDirty=true;
     }
+    if(ready)captureScene();
     render(currentMelt());
     start();
   }
@@ -787,7 +833,7 @@
     const clickedClear=event?.type==='pointerup'&&gesture?.startedClear&&!gesture.moved&&!gestureTurned&&performance.now()-gesture.startedAt<500;
     windingGain=1;windingOffset=0;keyWinding=false;
     if(!paused)handTime=localClockSeconds();
-    holding=false;angle=null;gestureCenter=null;
+    clockHintDismissed=true;windHint.style.display='none';holding=false;angle=null;gestureCenter=null;
     if(wasWinding&&charge>=.999)charge=energy=1;
     if(wasWinding&&!paused){meltEnabled=true;refreshTimeControl();}
     if(clickedClear)beginMelting();
@@ -831,17 +877,35 @@
     clockGesture={startedClear:m<.025&&!pauseTween,startedAt:performance.now(),x:event.clientX,y:event.clientY,moved:false};
     gestureCenter=watchPoint(.5,.5,m);clock.setPointerCapture(event.pointerId);wind(event.pointerType);angle=pointerAngle(event);
   });
-  // During the transition, follow painted link outlines. Once settled, use
-  // native links for selection, keyboard navigation and modifier clicks.
+  // Follow the same mesh throughout the transition. The HTML provides
+  // real links and keyboard focus, and never replaces the painted type.
+  function paintedHit(el,x,y,m,padX=0,padY=0){
+    const b=el.getBoundingClientRect();
+    if(!b.width||!b.height)return false;
+    if(clarity===1&&intro.contains(el)){
+      const localY=y-scrollY-readingDepth*m;
+      return x>=b.left&&x<=b.right&&localY>=b.top&&localY<=b.bottom;
+    }
+    const shape=boundary((u,v)=>flow(u,v,m,'text'),b.left-padX,b.top+scrollY-padY,b.right+padX,b.bottom+scrollY+padY);
+    return contains(shape,x,y);
+  }
+  function paintedLink(x,y,m){
+    for(const link of intro.querySelectorAll('a')){
+      if(paintedHit(link,x,y,m))return link;
+    }
+  }
   document.addEventListener('click',event=>{
     if(!ready||event.detail===0)return;
     readingPinned=overCopy(event);
-    if(!readingPinned||intro.classList.contains('legible'))return;
-    event.preventDefault();
-    for(const link of intro.querySelectorAll('a')){
-      const b=link.getBoundingClientRect();
-      const shape=boundary((x,y)=>flow(x,y,currentMelt(),'text'),b.left,b.top+scrollY-descent,b.right,b.bottom+scrollY-descent);
-      if(contains(shape,event.clientX,event.clientY+scrollY)){link.click();return;}
+    if(event.target.closest('.melt-ui,.hill-ui')||(W<=760&&event.target.closest('#still')))return;
+    const x=event.clientX,y=event.clientY+scrollY,m=currentMelt();
+    const link=paintedLink(x,y,m);
+    if(link&&link===event.target.closest('a'))return;
+    event.preventDefault();event.stopPropagation();
+    if(link){link.click();return;}
+    if(W>760&&paintedHit(still,x,y,m,28,22)){toggleTime();return;}
+    for(const button of document.querySelectorAll('.music button')){
+      if(paintedHit(button,x,y,m)){button.click();return;}
     }
   },true);
   clock.addEventListener('pointermove', event => {
@@ -941,15 +1005,16 @@
   });
   document.querySelector('.clock-area').hidden = false;
   still.hidden = false;
-  Promise.all([loaded(photo),loaded(originalWatch),loaded(warmWatch),loaded(drapedWatch),prepareIcons()]).then(()=>{
+  Promise.all([loaded(photo),loaded(originalWatch),loaded(warmWatch),loaded(drapedWatch),loaded(album),prepareIcons()]).then(()=>{
     ready=true;resize();document.body.classList.add('liquid-ready');setPaused(paused);
   }).catch(error=>{console.warn('Painting unavailable; readable HTML retained.',error);document.querySelector('.clock-area').hidden=true;still.hidden=true;});
   window.addEventListener('resize',resize);
-  document.addEventListener('musicchange',()=>{if(ready)render(currentMelt());});
+  document.addEventListener('musicchange',()=>{if(ready){captureScene();render(currentMelt());}});
+  document.addEventListener('focusin',()=>{if(ready){captureScene();render(currentMelt());}});
   surface.addEventListener('webglcontextlost',event=>{
     event.preventDefault();cancelAnimationFrame(frame);ready=false;
     document.body.classList.remove('liquid-ready');
-    intro.style.translate='none';listener.hidden=true;
+    listener.hidden=true;
     document.querySelector('.clock-area').hidden=true;still.hidden=true;
   });
 })();

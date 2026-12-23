@@ -827,3 +827,28 @@ with `python3 -m http.server 8765 --bind 127.0.0.1` and run
 Browser checks in Chrome covered the photo to music path on desktop and
 emulated touch, unique counts, the viewer, previous/next, pinning, project
 navigation, circular drags, arrow keys, the light cycle and reduced motion.
+
+## Revision 174 · design/clock-and-discoveries
+
+Thanush wants the feel of the published 8b1b162 scene preserved. Use that
+commit as the reference for pointer motion, paint, color and type. Do not
+swap in HTML text or add panel shading when the reader settles. The new
+sentence-case bio and Projects section replace the longer intro.
+
+- Restored the original canvas type, control protection, pointer input, melt
+  tint, and black hover arc with a small “↺ turn” cue. The directional clock
+  and day/night lighting remain. Neither melt-field.js nor melt-feel.js changed.
+- Reading fades the final displacement locally over 1.6s in and 2s out.
+  The terrain beneath the letters settles too. The simulation continues
+  underneath. Link hit testing follows the painted geometry including its
+  46px resting descent at full melt. Click to pin, click away to release.
+- Snoopy stays seated at 46.5px during playback. Hover or keyboard focus
+  swaps to a transparent cutout adapted from the latest supplied drawing
+  and flips every 480ms with alternating notes. Reduced motion keeps a
+  static pose. Stardust, the other tracks and all captions remain unchanged.
+  Song substitutions and the music interface are still open design questions.
+- Verified 11 Node tests, Chrome desktop and emulated phone interactions,
+  direction and lighting, and both dance orientations. Replayed 22 frames
+  of pointer movement at 1280×800 against 8b1b162 with the same intro markup.
+  Outside reading mode all 19,008 sampled terrain points matched. The original
+  longer bio changes the text mask bounds slightly (0.32px max in that run).

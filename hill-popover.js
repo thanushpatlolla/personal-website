@@ -3,7 +3,7 @@
   const api=window.melting,photo=document.querySelector('#mountain-photo');if(!api)return;
   const touch=matchMedia('(hover: none)');
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  const music=document.querySelector('.music');
+  const music=document.querySelector('#music-toggle');
   function landmark(config){
   const hasCard=!!config.src;
   const ns='http://www.w3.org/2000/svg',layer=document.createElementNS(ns,'svg');
