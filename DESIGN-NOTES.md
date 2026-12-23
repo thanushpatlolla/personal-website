@@ -955,3 +955,13 @@ is under consideration. The branch still stacks the two sections.
 - Checked framing, captions, Escape, backdrop clicks, close controls and
   the outgoing video URL at 1280, 390 and 320px. Verified night release
   with mouse drag and keyboard, plus all 18 regression tests.
+
+## Revision 184 · design preview
+
+- Kept the summit. The clock reveals the two watches among the flowers.
+  “four minutes later” refers to the 4m24s between the original photographs.
+  The web copy retains the full composition and omits camera metadata.
+- Removed the congratulations image and video link. All four photos now
+  use the framed viewer. The lake still unlocks the clock and One More Time.
+- Verified all four photos on desktop and touch at 1280, 390 and 320px,
+  including the clock song, expansion and dismissal. All 18 tests passed.

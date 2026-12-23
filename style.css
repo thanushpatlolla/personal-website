@@ -100,7 +100,7 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 :is(.hill-close,.hill-expand):active{border-color:#575953 #f4f4ef #f4f4ef #575953;box-shadow:none;padding:0;}
 :is(.hill-close,.hill-expand):focus-visible{outline:1px dotted #171917;outline-offset:-5px;}
 
-#peak-photo,#viewer[data-photo="peak-photo"]{background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
+#peak-photo,#clock-reward,#viewer:is([data-photo="peak-photo"],[data-photo="clock-reward"]){background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
 #peak-photo .hill-caret{background:#d4d6d4;border-color:#d4d6d4;}
 
 .lake-hint{fill:#eee8d9;font:15px Georgia,serif;pointer-events:none;opacity:0;transition:opacity .18s ease;}
@@ -109,14 +109,12 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 
 .hill-caption{height:32px;margin-top:-7px;box-sizing:border-box;padding:0 28px;color:#eee8d9;font:12px/18px Georgia,serif;text-align:center;display:grid;place-items:center;}
 
-#peak-photo .hill-caption,#viewer[data-photo="peak-photo"] .hill-caption{color:#243638;}
+:is(#peak-photo,#clock-reward,#viewer[data-photo="peak-photo"],#viewer[data-photo="clock-reward"]) .hill-caption{color:#243638;}
 
 #lake-song,#viewer[data-photo="lake-song"]{background:#1d2e3c;border-color:#1d2e3c;}
 #lake-song .hill-caret{background:#1d2e3c;border-color:#1d2e3c;}
 
 .clock-clue{position:absolute;inset:0 auto auto 0;width:100%;z-index:11;pointer-events:none;overflow:visible;}
-#clock-reward{background:#d4d6d4;border-color:#d4d6d4;box-shadow:0 6px 18px #0003;}
-#clock-reward .hill-caption{color:#243638;}
 #clock-reward .hill-caret{left:-9px;top:var(--caret-y,50%);bottom:auto;background:#d4d6d4;border:0;border-left:1px solid #d4d6d4;border-bottom:1px solid #d4d6d4;transform:translateY(-50%) rotate(45deg);}
 @media(max-width:760px){
   #clock-reward{width:180px;}
@@ -126,9 +124,6 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 }
 
 .clock-clue .lake-hint{fill:#eee8d9;}
-
-#clock-reward .congratulations-link{color:#0000ee;text-decoration:underline;text-underline-offset:2px;padding:1px 3px;}
-#clock-reward .congratulations-link:hover,#clock-reward .congratulations-link:focus-visible{color:#fff;background:#000080;outline:1px dotted #fff;outline-offset:-2px;}
 
 @media(max-width:760px){body[data-clock="draped"] .intro{margin-top:48px;}}
 body[data-clock="draped"] #clock>img{transform:none;filter:none;}

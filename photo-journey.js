@@ -40,14 +40,13 @@
       }
       return true;
     },
-    addFullscreen(card,video){
-      const button=video?video.cloneNode(false):document.createElement('button');
-      if(!video)button.type='button';
+    addFullscreen(card){
+      const button=document.createElement('button');
+      button.type='button';
       button.className='hill-expand';
-      button.setAttribute('aria-label',video?'Open congratulations video on YouTube':'Enlarge photograph');
-      if(video)button.title='Open video on YouTube';
+      button.setAttribute('aria-label','Enlarge photograph');
       button.innerHTML='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 6V1H6 M10 1H15V6 M15 10V15H10 M6 15H1V10"/></svg>';
-      if(!video)button.addEventListener('click',()=>{
+      button.addEventListener('click',()=>{
         viewer.dataset.photo=card.id;
         viewer.querySelector('.hill-caption').textContent=card.querySelector('.hill-caption').textContent;
         const photo=card.querySelector('img');
