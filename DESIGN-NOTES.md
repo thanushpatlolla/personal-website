@@ -795,3 +795,35 @@ Revision170: User requests clear initial load that automatically melts into rest
 Revision171: User requests automatic melting on winding release, including full restoration. Release preserves full charge but enables decay when not explicitly paused; pointer and keyboard covered, duplicate capture-loss remains harmless. Production approved.
 
 Revision172: User requests winding take50% longer and production deployment. Desktop gain1.5→1 (2→3 turns); touch3→2 (1→1.5 turns); hold/keyboard use same reduced gain. Restoration curve, melt decay and resume-on-release unchanged. Follow-up brainstorming: user reports people keep winding; time-of-day progression, overwind distortion, memories or small surprises discussed, not implemented.
+
+## Revision 173 · 2026-12-22 · design/clock-and-discoveries
+
+Design preview based on 8b1b162. Production remains on main. See DEPLOY.md
+for the Workers deployment history and release procedure. Preview locally
+with `python3 -m http.server 8765 --bind 127.0.0.1` and run
+`node --test tests/*.test.cjs`.
+
+- scene.js keeps the clear-to-melt opening and resumes melting on release.
+  Positive screen angles move forward. Three desktop turns rewind the full
+  automatic melt. An extra half turn forward gives temporary soft focus.
+  Excess travel cycles the lighting, 1.5 turns from daylight to midnight.
+  Touch takes half as many turns. The selected lighting persists on release.
+- The intro alone uses the text mesh. Hover, focus or click settles it at
+  roughly its painted depth, with feathered terrain motion around the edges.
+  Native links take over when settled. Click outside to unpin. The still
+  control and player use native HTML and operate independently.
+- The loss landscape marker settles at a local minimum. It does not count as
+  a photo. The summit, forest and lake are freely discoverable. Visiting the
+  lake arms the clock photo once, even if audio playback fails. Each photo
+  has a full-viewport dialog. Portrait crops use alternate targets.
+- Photos and songs are remembered for this page load only. Track arrows cycle
+  through Sweet Trip and discoveries in first-play order. During playback
+  the original headphone cutout rides the ridge at 46.5px. Click it to play
+  Stardust, then again for Sweet Trip.
+- Projects starts with Thanush's published Sail article. Preserve his bio,
+  existing photos and clue captions until a direction is chosen. The music
+  production interface and hiding hobbies in artifacts remain ideas.
+
+Browser checks in Chrome covered the photo to music path on desktop and
+emulated touch, unique counts, the viewer, previous/next, pinning, project
+navigation, circular drags, arrow keys, the light cycle and reduced motion.

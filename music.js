@@ -11,12 +11,36 @@
     daft:{title:'One More Time',artist:'Daft Punk',src:'one-more-time.opus',cover:'discovery-cover.jpg',alt:'Discovery album cover',start:27.4}
   };
   let current='sweet',pending=false,request=0;
-  const notify=()=>document.dispatchEvent(new Event('musicchange'));
+  const discovered=['sweet'];
+  const controls=document.querySelector('.track-nav');
+  const listener=document.querySelector('#listener');
+  function neighbor(step){
+    const index=discovered.indexOf(current);
+    return discovered[(index+step+discovered.length)%discovered.length];
+  }
+  const buttons=[['previous',-1],['next',1]];
+  for(const [id,step] of buttons){
+    document.getElementById(id).addEventListener('click',()=>select(neighbor(step),true));
+  }
+  function updateNavigation(){
+    if(!discovered.includes(current))discovered.push(current);
+    controls.hidden=discovered.length<2;
+    for(const [id,step] of buttons){
+      const track=tracks[neighbor(step)];
+      document.getElementById(id).title=track.artist+' — '+track.title;
+    }
+    const pick=tracks[current==='stardust'?'sweet':'stardust'];
+    listener.title='♪ '+pick.artist+' — '+pick.title;
+    listener.setAttribute('aria-label','Play '+pick.title+' by '+pick.artist);
+  }
+  listener.addEventListener('click',()=>select(current==='stardust'?'sweet':'stardust',true));
   function sync(){
     const t=tracks[current],playing=!audio.paused&&!audio.ended;
     button.setAttribute('aria-pressed',String(playing));
     button.setAttribute('aria-label',`${playing?'Pause':'Play'} ${t.title} by ${t.artist}`);
-    status.textContent='';icon.textContent=playing?'Ⅱ':'▶';notify();
+    status.textContent='';icon.textContent=playing?'Ⅱ':'▶';
+    listener.hidden=!playing||!window.melting?.getState().ready;
+    document.dispatchEvent(new Event('musicchange'));
   }
   async function select(key,autoplay=false){
     const resume=autoplay||(!audio.paused&&!audio.ended);
@@ -25,11 +49,12 @@
       catch{sync();status.textContent='· retry playback';return false;}
     }
     const ticket=++request,t=tracks[key];audio.pause();current=key;
+    updateNavigation();
     const title=document.querySelector('.music-title');
-    if(key==='sweet')title.innerHTML='To All the Dancers of the World,<br>a Round Form of Fantasy';
+    if(key==='sweet')title.innerHTML='To All the Dancers of the World, <br>a Round Form of Fantasy';
     else title.textContent=t.title;
     document.querySelector('.music-artist').replaceChildren(document.createTextNode(t.artist+' '),status);
-    const cover=document.querySelector('.record-cover img');cover.addEventListener('load',notify,{once:true});
+    const cover=document.querySelector('.record-cover img');
     cover.src='/assets/'+t.cover;cover.alt=t.alt;
     audio.src='/assets/'+t.src;audio.currentTime=t.start;sync();
     if(!resume)return ticket===request;
@@ -39,12 +64,17 @@
   window.playPeakSong=()=>select('peak',true);
   window.playStardust=()=>select('stardust');
   window.playSweetTrip=()=>select('sweet');
-  document.addEventListener('restoresweet',window.playSweetTrip);
+  updateNavigation();
   window.playValleySong=()=>select('valley',true);
   window.playLakeSong=()=>{document.dispatchEvent(new Event('lakeactivate'));return select('weird',true);};
-  async function playClockSong(){
+  let clockArmed=false;
+  document.addEventListener('lakeactivate',()=>{clockArmed=true;});
+  function playClockSong(){
+    if(!clockArmed)return;
+    clockArmed=false;
     if(!window.photoJourney.open('clock-reward'))return;
-    if(await select('daft',true))document.dispatchEvent(new Event('clockreward'));
+    document.dispatchEvent(new Event('clockreward'));
+    select('daft',true);
   }
   const clock=document.querySelector('#clock');
   document.addEventListener('clockwind',playClockSong);
@@ -57,7 +87,7 @@
   });
   // Space toggles playback on the page; focused controls keep their own keys.
   document.addEventListener('keydown',event=>{
-    if(event.key!==' '||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+    if(document.querySelector('#viewer[open]')||event.key!==' '||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
     if(event.target.closest('button,a,input,textarea,select,summary,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="slider"]'))return;
     event.preventDefault();
     if(!event.repeat)button.click();

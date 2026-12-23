@@ -4,25 +4,32 @@
   const root = document.documentElement;
   const clock = document.querySelector('#clock');
   const still = document.querySelector('#still');
+  const intro=document.querySelector('.intro');
+  const listener=document.querySelector('#listener');
+  let readingBox,readingHover=false,readingPinned=false,clarity=0,descent=0;
   const note = document.querySelector('#time-note');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   // Load clear, then immediately melt; reduced-motion preference stays still.
   let paused = motion.matches, energy = 1, charge = 1, holding = false, angle = null;
-  let initialMelt=false,meltEnabled=!motion.matches,meltAge=0,clockGesture=null;
+  let meltEnabled=!motion.matches,meltAge=0,clockGesture=null;
   let heldFor=0, ratchet=0, turn=0, recoil=0, lastKey=0, gestureCenter=null, gestureTurned=false;
   let windingOffset=0,keyWinding=false;
-  const DETENT=Math.PI/24; // 48 detents/revolution. Desktop: three full turns; touch: one and a half.
-  const CHARGE_PER_DETENT=1/(48*3);
-  const WINDING_EXPONENT=Math.log(.5)/Math.log(.75); // 1/4 of total turns restores half.
-  let windingGain=1; // Two-thirds of the prior rate: winding takes 50% longer.
-  function ratchetStep(direction=1){
-    windingOffset-=direction*92;
+  const DETENT=Math.PI/24;
+  let windingGain=1, lightPhase=0, nightfall=0, defocus=0;
+  const softLimit=1/6; // Half a turn of extra blur beyond the automatic melt.
+  // Positive screen-space angles are clockwise. Each endpoint hands excess
+  // travel to the sky, so crossing it never costs a partial detent.
+  function advanceClock(turns){
+    const travel=turns*windingGain;
+    const next=charge-defocus-travel/3;
+    charge=Math.max(0,Math.min(1,next));
+    defocus=Math.max(0,Math.min(softLimit,-next));
+    lightPhase+=(charge-defocus-next)*2*Math.PI; // 1.5 more turns to the opposite light
+  }
+  function ratchetStep(direction){
+    windingOffset+=direction*92;
     handTime=localClockSeconds()+windingOffset;
-    // Power ease-out: three-quarter desktop turn restores 50%, three turns restore 100%.
-    // Invert the curve before adding turn progress, preserving the total turns.
-    const wound=1-Math.pow(Math.max(0,1-charge),1/WINDING_EXPONENT);
-    const next=Math.min(1,wound+Math.abs(direction)*CHARGE_PER_DETENT*windingGain);
-    charge=next>=1-1e-10?1:1-(1-next)**WINDING_EXPONENT;
+    advanceClock(direction/48);
     turn=Math.max(-.55,Math.min(.55,turn+direction*.035));
     recoil=direction*.018;
   }
@@ -30,54 +37,52 @@
     const now=new Date();return now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
   }
   let last = 0, elapsed = 0, handTime = localClockSeconds(), frame;
-  let W = 1, H = 1, timeBounds=null, controlRegions=[], lakeRegion=null, easterRegions=[], clockBox, ready = false, rebuilding = false;
+  let W = 1, H = 1, lakeRegion=null, easterRegions=[], clockBox, ready = false, rebuilding = false;
   const material=new MeltField();
   const feel=new MeltFeel();
   const motionSettings={speed:1.633,sway:1,wave:1.0125,smoothing:0,persistence:1};
   let manualMelt=null,fluidActive=false,geometryDirty=true,pauseTween=null;
   const currentMelt=()=>pauseTween?pauseTween.from*(1-pauseTween.progress*pauseTween.progress*(3-2*pauseTween.progress)):(manualMelt===null?(paused?0:1-energy):manualMelt);
   const timing={frameMs:0,frames:0};
-  let hoverPointer=null,clockHintDismissed=false;
+  let hoverPointer=null;
   const hint=document.createElementNS('http://www.w3.org/2000/svg','svg');
   hint.id='interaction-hints';hint.setAttribute('aria-hidden','true');
-  hint.innerHTML='<defs><marker id="wind-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#171b19"/></marker></defs><path id="time-underline" fill="none" stroke="currentColor"/><g id="wind-hint"><path fill="none" stroke="currentColor" marker-end="url(#wind-arrow)"/></g><text id="clock-cue" text-anchor="middle" fill="currentColor">click</text>';
+  const clockCue=document.createElementNS(hint.namespaceURI,'text');
+  clockCue.id='clock-cue';
+  clockCue.setAttribute('text-anchor','middle');
+  clockCue.setAttribute('fill','currentColor');
+  hint.append(clockCue);
   document.body.append(hint);
-  const timeUnderline=hint.querySelector('#time-underline'),windHint=hint.querySelector('#wind-hint'),clockCue=hint.querySelector('#clock-cue');
   function updateHints(m){
     if(!ready)return;
     hint.setAttribute('viewBox',`0 0 ${W} ${H}`);hint.style.height=H+'px';
-    clockCue.textContent=meltEnabled||m>.025?'wind':'click';
+    const p=hoverPointer;
+    const onClock=holding||keyWinding||clock.matches(':focus-visible')||
+      (p&&nearShape(boundary((u,v)=>watchPoint(u,v,m),.09,.01,.91,.99),p.x,p.y,24));
+    const atLimit=(holding||keyWinding)&&(charge>=.999||defocus===softLimit);
+    const cue=atLimit?'keep turning…':onClock?'↺ clear   ·   melt ↻':'↺ turn the clock';
+    if(clockCue.textContent!==cue)clockCue.textContent=cue;
+    document.body.style.cursor=holding?'grabbing':onClock?'grab':'';
     const cueRim=clockRimPoints.map(([u,v])=>watchPoint(u,v,m));
     if(cueRim.length){
       clockCue.setAttribute('x',(Math.min(...cueRim.map(p=>p[0]))+Math.max(...cueRim.map(p=>p[0])))/2);
       clockCue.setAttribute('y',Math.max(...cueRim.map(p=>p[1]))+24);
     }
-    const p=hoverPointer,focus=document.activeElement;
-    const pointerOnClock=p&&nearShape(boundary((u,v)=>watchPoint(u,v,m),.09,.01,.91,.99),p.x,p.y,24);
-    if(p&&!pointerOnClock)clockHintDismissed=false;
-    const onClock=holding||(!clockHintDismissed&&((focus===clock&&clock.matches(':focus-visible'))||pointerOnClock));
-    const b=still.getBoundingClientRect();
-    const onTime=(focus===still&&still.matches(':focus-visible'))||(p&&contains(boundary((x,y)=>flow(x,y,m,'text'),b.left-28,b.top+scrollY-22,b.right+28,b.bottom+scrollY+22),p.x,p.y));
-    timeUnderline.style.display=onTime&&W>760?'':'none';windHint.style.display=onClock?'':'none';
-    if(onTime){let d='';for(let i=0;i<=16;i++){const a=flow(b.left+12+(b.width-12)*i/16,b.bottom+scrollY+3,m,'text');d+=(i?'L':'M')+a[0]+','+a[1];}timeUnderline.setAttribute('d',d);}
-    if(onClock){
-      // The arc is attached to UV points just outside the painted rim, so it
-      // shares every deformation, perspective change and mouse pull of the dial.
-      const edge=clockRimPoints;
-      if(edge.length<2)return;
-      let d='';
-      for(let j=0;j<edge.length-1;j++)for(let i=0;i<8;i++){
-        const t=i/8,a=edge[Math.max(0,j-1)],b=edge[j],c=edge[j+1],e=edge[Math.min(edge.length-1,j+2)];
-        const curve=k=>.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-e[k])*t*t+(-a[k]+3*b[k]-3*c[k]+e[k])*t*t*t);
-        const q=watchPoint(curve(0),curve(1),m);
-        d+=(d?'L':'M')+q[0]+','+q[1];
-      }
-      windHint.removeAttribute('transform');windHint.querySelector('path').setAttribute('d',d);
-    }
-    document.body.style.cursor=onClock?'grab':onTime?'pointer':'';
   }
-  document.addEventListener('pointermove',e=>{hoverPointer=e.target.closest('.melt-ui,.hill-ui')?null:{x:e.clientX,y:e.clientY+scrollY};if(ready)updateHints(currentMelt());},{passive:true});
-  document.addEventListener('pointerleave',()=>{hoverPointer=null;if(ready)updateHints(currentMelt());});
+  function overCopy(event){
+    if(!ready||!readingBox||event.target.closest('.hill-ui,.music,#still,#clock'))return false;
+    const b=readingBox,x=event.clientX,y=event.clientY+scrollY-descent;
+    return x>b.left-12&&x<b.right+12&&y>b.top-22&&y<b.bottom+30;
+  }
+  document.addEventListener('pointermove',e=>{
+    hoverPointer=e.target.closest('.music,#still,.hill-ui')?null:{x:e.clientX,y:e.clientY+scrollY};
+    readingHover=e.pointerType!=='touch'&&!holding&&overCopy(e);
+    if(ready&&paused)updateHints(currentMelt());
+  },{passive:true});
+  document.addEventListener('pointerleave',()=>{hoverPointer=null;readingHover=false;if(ready)updateHints(currentMelt());});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!document.querySelector('#viewer').open)readingPinned=false;
+  });
   const surface = document.createElement('canvas');
   surface.id = 'liquid-surface'; surface.setAttribute('aria-hidden','true');
   document.body.append(surface);
@@ -95,8 +100,15 @@
     varying vec2 tex; varying float light;
     void main(){gl_Position=vec4(position,0.,1.);tex=uv;light=shade;}`));
   gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `
-    precision mediump float; varying vec2 tex; varying float light;
-    uniform sampler2D image; uniform float night; uniform float isClock; uniform float clockWarm;
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform vec2 resolution;
+    uniform float terrain;
+    varying vec2 tex; varying float light;
+    uniform sampler2D image; uniform float night; uniform float sunset; uniform float isClock; uniform float clockWarm;
     void main(){vec4 c=texture2D(image,tex);if(c.a<.005)discard;
       c.rgb*=light;
       if(isClock>.5){
@@ -108,7 +120,21 @@
         c.rgb=mix(c.rgb,(c.rgb-.5)*.86+.5,clockWarm);
         c.rgb=mix(c.rgb,vec3(.55,.54,.45),clockWarm*.17);
       }
-      c.rgb=mix(c.rgb,c.rgb*vec3(.65,.75,.88),night);
+      // Warm the horizon first, retaining the silhouettes through blue hour.
+      float horizon=1.-smoothstep(.0,.31,abs(tex.y-.43));
+      c.rgb+=sunset*horizon*vec3(.16,.033,-.04);
+      vec3 moonlight=c.rgb*vec3(.14,.24,.42)+vec3(.009,.014,.046);
+      c.rgb=mix(c.rgb,moonlight,night);
+      if(terrain>.5 && night>.32 && tex.y<.46){
+        // One stationary candidate per cell, with a soft horizon fade.
+        vec2 grid=tex*resolution/38.;
+        vec3 seed=fract(floor(grid).xyx*vec3(.1031,.1030,.0973));
+        seed+=dot(seed,seed.yzx+33.33);
+        vec3 star=fract((seed.xxy+seed.yzz)*seed.zyx);
+        float r=length(fract(grid)-(.1+.8*star.xy))*38.;
+        float glow=1.-smoothstep(.15,1.25,r);
+        c.rgb+=glow*star.z*star.z*.78*smoothstep(.32,1.,night)*(1.-smoothstep(.22,.46,tex.y));
+      }
       gl_FragColor=c;}`));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
@@ -116,6 +142,8 @@
   const pos = gl.getAttribLocation(program,'position'), uv = gl.getAttribLocation(program,'uv');
   const shade = gl.getAttribLocation(program,'shade');
   const night = gl.getUniformLocation(program,'night'), isClock = gl.getUniformLocation(program,'isClock');
+  const terrain=gl.getUniformLocation(program,'terrain'),resolution=gl.getUniformLocation(program,'resolution');
+  const sunset=gl.getUniformLocation(program,'sunset');
   const clockWarm=gl.getUniformLocation(program,'clockWarm');
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   function texture() {
@@ -130,8 +158,6 @@
   const ctx=scene.getContext('2d'), brush=paint.getContext('2d');
   paint.width=paint.height=700;
   const photo=document.querySelector('#mountain-photo');
-  const snoopy=new Image();snoopy.src='/assets/snoopy-headphones.png';
-  const song=document.querySelector('#song');
   const clockModes=['original','warm','ridge','draped'];
   let clockStyle=new URLSearchParams(location.search).get('clock')||'warm';
   if(!clockModes.includes(clockStyle))clockStyle='warm';
@@ -140,7 +166,6 @@
   const warmWatch=originalWatch;
   const drapedWatch=new Image();drapedWatch.src='/assets/draped-clock-v1.png';
   const clockRimPoints=[];
-  const album=document.querySelector('.record-cover img');
   let watch=clockStyle==='draped'?drapedWatch:originalWatch;
   document.body.dataset.clock=clockStyle;
   clock.querySelector('img').src=watch.src;
@@ -168,16 +193,15 @@
   }
   function upload(t,c){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);}
   function paintText() {
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    const walker=document.createTreeWalker(intro,NodeFilter.SHOW_TEXT);
     let n;
     while((n=walker.nextNode())){
       const el=n.parentElement;
-      if(W<=760&&el.closest('#still'))continue;
-      if(!n.textContent.trim()||el.closest('script,style,svg,.landscape,#clock,.visually-hidden,.melt-ui,.hill-ui')||el.namespaceURI!=='http://www.w3.org/1999/xhtml')continue;
+      if(!n.textContent.trim()||el.closest('svg,.visually-hidden'))continue;
       const style=getComputedStyle(el);if(style.display==='none'||style.visibility==='hidden')continue;
       const range=document.createRange();let line='',left=0,top=0,height=0;
       ctx.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      ctx.fillStyle=style.color;ctx.textBaseline='alphabetic';
+      ctx.shadowColor='#10283285';ctx.shadowBlur=2;ctx.fillStyle=style.color;ctx.textBaseline='alphabetic';
       const flush=()=>{if(line)ctx.fillText(line,left,top+height*.79);line='';};
       for(let i=0;i<n.length;i++){
         range.setStart(n,i);range.setEnd(n,i+1);const r=range.getBoundingClientRect();
@@ -195,15 +219,6 @@
     ctx.filter='saturate(1.08)';
     ctx.drawImage(photo,(W-photo.naturalWidth*scale)/2,(H-photo.naturalHeight*scale)/2,photo.naturalWidth*scale,photo.naturalHeight*scale);
     ctx.filter='none';
-    if(!song.paused&&!song.ended&&snoopy.complete&&snoopy.naturalWidth){
-      // Seat the original cutout on this small ridge shoulder, in photo space.
-      // Painting into the scene makes every pixel share the mountain's melt.
-      const height=31,width=height*snoopy.naturalWidth/snoopy.naturalHeight;
-      const seatX=(W-photo.naturalWidth*scale)/2+photo.naturalWidth*.435*scale;
-      const seatY=(H-photo.naturalHeight*scale)/2+photo.naturalHeight*.549*scale;
-      // Preserve the former 30px sprite bottom at seatY + 0.9px.
-      ctx.drawImage(snoopy,seatX-width*.62,seatY+.9-height,width,height);
-    }
     const veil=ctx.createLinearGradient(0,0,0,H);veil.addColorStop(0,'#12212a30');veil.addColorStop(.5,'#10233318');veil.addColorStop(1,'#03151e85');
     ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
     if(clockStyle==='ridge'&&clockBox){
@@ -216,19 +231,8 @@
     }
     upload(sceneTexture,scene);
     ctx.clearRect(0,0,W,H);
-    const cover=album.getBoundingClientRect();
-    ctx.save();ctx.globalAlpha=.85;ctx.filter='saturate(.6)';
-    if(album.complete&&album.naturalWidth)ctx.drawImage(album,cover.left,cover.top+scrollY,cover.width,cover.height);ctx.restore();
-    paintText();
+    ctx.save();paintText();ctx.restore();
     for(const {svg,img} of icons){const b=svg.getBoundingClientRect();ctx.drawImage(img,b.left,b.top+scrollY,b.width,b.height);}
-    const focus=document.activeElement;
-    if(!(W<=760&&focus===still)&&focus&&!focus.closest('.melt-ui,.hill-ui')&&focus.matches('a:focus-visible,#still:focus-visible,#music-toggle:focus-visible')){
-      const b=focus.getBoundingClientRect();ctx.strokeStyle='#fff1c9';ctx.lineWidth=1;
-      if(focus===still){
-        ctx.beginPath();ctx.moveTo(b.left+12,b.bottom+scrollY-3);
-        ctx.lineTo(b.right,b.bottom+scrollY-3);ctx.stroke();
-      }else ctx.strokeRect(b.left-4,b.top+scrollY-3,b.width+8,b.height+6);
-    }
     upload(textTexture,scene);
   }
   function paintWatch(){
@@ -275,10 +279,17 @@
     if(!ready||rebuilding)return;rebuilding=true;
     // Exclude the previous canvas height when measuring a smaller viewport.
     surface.style.height='0px';
-    W=innerWidth;H=Math.max(innerHeight,document.body.scrollHeight);
+    hint.style.height='0px';
+    for(const layer of document.querySelectorAll('.hill-layer,.clock-clue'))layer.style.height='0px';
+    intro.style.translate='none';descent=0;
+    W=innerWidth;
+    if(W<=760)document.body.style.minHeight=Math.max(innerHeight,Math.ceil((intro.getBoundingClientRect().bottom+scrollY+115)/.549))+'px';
+    else document.body.style.minHeight='';
+    H=Math.max(innerHeight,document.body.scrollHeight);
     const dpr=Math.min(devicePixelRatio||1,2);
     surface.width=Math.round(W*dpr);surface.height=Math.round(H*dpr);
     surface.style.height=H+'px';scene.width=Math.round(W*dpr);scene.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    gl.uniform2f(resolution,W,H);
     gl.viewport(0,0,surface.width,surface.height);
     const area=document.querySelector('.clock-area');
     area.removeAttribute('style');clock.style.height='';
@@ -312,15 +323,14 @@
       y:(H-photo.naturalHeight*photoScale)/2+v*photo.naturalHeight*photoScale,
       rx:Math.max(72,.065*photo.naturalWidth*photoScale),ry:Math.max(64,.055*photo.naturalHeight*photoScale)}));
     material.resize(W,H);
-    const intro=document.querySelector('.intro').getBoundingClientRect();
-    feel.resize(W,H,(H-photo.naturalHeight*photoScale)/2,photo.naturalHeight*photoScale,{left:intro.left,top:intro.top+scrollY,width:intro.width,height:intro.height});
+    const bounds=intro.getBoundingClientRect();
+    readingBox={left:bounds.left,top:bounds.top+scrollY,right:bounds.right,bottom:bounds.bottom+scrollY};
+    feel.resize(W,H,(H-photo.naturalHeight*photoScale)/2,photo.naturalHeight*photoScale,{...readingBox,width:bounds.width,height:bounds.height});
     const masks=[['.intro',.82],['.music',.70],['#still',.94]].map(([selector,strength])=>{
       const b=document.querySelector(selector).getBoundingClientRect();
       return [(b.left-12)/W,(b.top+scrollY-12)/H,(b.right+12)/W,(b.bottom+scrollY+12)/H,strength,65/W,65/H];
     });
     material.setMasks(masks);
-    const tb=still.getBoundingClientRect();timeBounds={left:tb.left,right:tb.right,top:tb.top+scrollY,bottom:tb.bottom+scrollY};
-    controlRegions=['.music','#still'].map(selector=>{const b=document.querySelector(selector).getBoundingClientRect();return {left:b.left-16,right:b.right+16,top:b.top+scrollY-16,bottom:b.bottom+scrollY+16};});
     resetFluid();resetAmbient();geometryDirty=true;captureScene();paintWatch();rebuilding=false;render(currentMelt());
   }
   const smooth=(a,b,x)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -527,13 +537,6 @@
       for(const b of easterRegions)protection=Math.max(protection,Math.exp(-(((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2)));
       p[0]=beforeX+(p[0]-beforeX)*(1-.85*protection);
       p[1]=beforeY+(p[1]-beforeY)*(1-.85*protection);
-      // Protect this control from mouse pulls, while letting ambient waves pass.
-      if(timeBounds){
-        const b=timeBounds;
-        const weight=smooth(b.left-65,b.left-12,x)*(1-smooth(b.right+12,b.right+65,x))*smooth(b.top-60,b.top-10,y)*(1-smooth(b.bottom+10,b.bottom+60,y));
-        p[0]=beforeX+(p[0]-beforeX)*(1-.86*weight);
-        p[1]=beforeY+(p[1]-beforeY)*(1-.86*weight);
-      }
     }
     if(manualMelt===null&&(!paused||pauseTween)&&ambientBlend>0){
       const u=p[0]/W,v=p[1]/H;
@@ -551,14 +554,20 @@
       const b=lakeRegion,weight=Math.exp(-(((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2));
       p[0]=x+(p[0]-x)*(1-.75*weight);p[1]=y+(p[1]-y)*(1-.75*weight);
     }
-    if(kind==='text')for(const b of controlRegions){
-      const weight=smooth(b.left-35,b.left,x)*(1-smooth(b.right,b.right+35,x))*smooth(b.top-35,b.top,y)*(1-smooth(b.bottom,b.bottom+35,y));
-      p[0]=x+(p[0]-x)*(1-.88*weight);p[1]=y+(p[1]-y)*(1-.88*weight);
+    if(clarity>0){
+      // Flatten the type at its resting depth. Feather the surrounding terrain
+      // so the reading area has no visible rectangular edge.
+      const b=readingBox;
+      const weight=kind==='text'?clarity:clarity*
+        smooth(b.left-105,b.left,x)*(1-smooth(b.right,b.right+105,x))*
+        smooth(b.top+descent-105,b.top+descent,y)*(1-smooth(b.bottom+descent,b.bottom+descent+105,y));
+      p[0]+=(x-p[0])*weight;
+      p[1]+=(y+(kind==='text'?descent:0)-p[1])*weight;
     }
     return p;
   }
   document.addEventListener('pointermove',event=>{
-    if(!ready||holding||paused||event.pointerType==='touch'||event.target.closest('.melt-ui,.hill-ui')){previousPointer=null;return;}
+    if(!ready||holding||paused||readingHover||event.pointerType==='touch'||event.target.closest('.melt-ui,.hill-ui')){previousPointer=null;return;}
     const x=event.clientX,y=event.clientY+scrollY;
     if(previousPointer){
       const dx=x-previousPointer.x,dy=y-previousPointer.y,distance=Math.hypot(dx,dy);
@@ -657,10 +666,28 @@
     const started=performance.now();centerCache=null;
     const dirty=geometryDirty||melt!==lastGeometryMelt;
     gl.clearColor(.035,.075,.09,1);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(night,melt*.12);gl.uniform1f(clockWarm,clockStyle==='original'||clockStyle==='draped'?0:.45);
+    const shift=Math.round(46*melt);
+    if(shift!==descent){descent=shift;intro.style.translate='0 '+descent+'px';}
+    const blur=defocus>0?'blur('+(1.8*defocus/softLimit).toFixed(2)+'px)':'none';
+    if(surface.style.filter!==blur)surface.style.filter=blur;
+    const clear=clarity===1||melt<.001;
+    intro.classList.toggle('legible',clear);
+    gl.uniform1f(clockWarm,clockStyle==='original'||clockStyle==='draped'?0:.45);
+    gl.uniform1f(night,nightfall);
+    gl.uniform1f(sunset,4*nightfall*(1-nightfall));
+    gl.uniform1f(terrain,1);
     mesh(sceneTexture,melt,false,dirty);
-    mesh(textTexture,melt,false,dirty,true);
+    gl.uniform1f(terrain,0);
+    gl.uniform1f(sunset,0);
+    gl.uniform1f(night,0);
+    if(!clear)mesh(textTexture,melt,false,dirty,true);
+    gl.uniform1f(night,nightfall*.46);
     mesh(watchTexture,melt,true,dirty||turn!==lastTurn||recoil!==lastRecoil);
+    if(!listener.hidden){
+      const scale=Math.max(W/photo.naturalWidth,H/photo.naturalHeight);
+      const seat=flow(W/2-.065*photo.naturalWidth*scale,H/2+.049*photo.naturalHeight*scale,melt);
+      listener.style.transform=`translate(${seat[0]}px,${seat[1]}px) translate(-59%,-99%)`;
+    }
     lastGeometryMelt=melt;lastTurn=turn;lastRecoil=recoil;geometryDirty=false;
     updateHints(melt);
     timing.frameMs=performance.now()-started;timing.frames++;
@@ -679,8 +706,19 @@
       if(motionDt>0&&advanceFluid(motionDt))geometryDirty=true;
       if(motionDt>0&&advanceAmbient(motionDt)&&currentMelt()>.001)geometryDirty=true;
       heldFor=holding?heldFor+dt:0;
-      charge=Math.max(0,Math.min(1,charge+(holding?(heldFor>.7&&!gestureTurned?dt*windingGain/18:0):meltEnabled?-motionDt/(initialMelt?8:5.5):0)));
-      if(charge===0)initialMelt=false;
+      if(holding&&heldFor>.55&&!gestureTurned)advanceClock(-dt*.65);
+      if(!holding&&!keyWinding&&meltEnabled){
+        charge=Math.max(0,charge-motionDt/5.5);
+        defocus=Math.max(0,defocus-dt*.09);
+      }
+      const targetNight=(1-Math.cos(lightPhase))*.5;
+      if(Math.abs(targetNight-nightfall)>.0001){
+        nightfall+=(targetNight-nightfall)*(1-Math.exp(-dt*9));
+        geometryDirty=true;
+      }
+      const reading=readingHover||readingPinned||intro.matches(':focus-within');
+      const amount=reading?Math.min(1,clarity+dt/.19):Math.max(0,clarity-dt/.55);
+      if(amount!==clarity){clarity=amount;geometryDirty=true;}
       energy+=(charge-energy)*(1-Math.exp(-dt*16));
       recoil*=Math.exp(-dt*19);
       if(!holding){turn*=Math.exp(-dt*10);}
@@ -690,7 +728,7 @@
       const melt=currentMelt();
       const tick=Math.floor(handTime)!==lastSecond;
       if(ready&&(holding||tick)){paintWatch();lastSecond=Math.floor(handTime);}
-      if(geometryDirty||tick||Math.abs(previousMelt-melt)>.0001||Math.abs(turn)>.0001||Math.abs(recoil)>.0001||paused){render(melt);previousMelt=melt;}
+      if(geometryDirty||holding||keyWinding||tick||Math.abs(previousMelt-melt)>.0001||Math.abs(turn)>.0001||Math.abs(recoil)>.0001||paused){render(melt);previousMelt=melt;}
       elapsed=0;
     }
     if(!paused||pauseTween)frame=requestAnimationFrame(update);
@@ -701,10 +739,11 @@
     still.textContent=stopped?'let time pass':'pause time';
     still.setAttribute('aria-pressed',String(stopped));
   }
-  function refreshTimeControl(){syncTimeControl();if(ready){captureScene();geometryDirty=true;}}
+  function refreshTimeControl(){syncTimeControl();if(ready)geometryDirty=true;}
   function setPaused(value) {
     const from=currentMelt(),wasTransitioning=!!pauseTween;
     pauseTween=null;
+    defocus=0;
     if(!value&&wasTransitioning)charge=energy=1-from;
     manualMelt=null;
     paused = value;
@@ -720,7 +759,6 @@
       else {charge=energy=1;resetFluid();resetAmbient();}
       geometryDirty=true;
     }
-    if(ready)captureScene();
     render(currentMelt());
     start();
   }
@@ -730,17 +768,17 @@
     if(currentMelt()>.025)meltEnabled=true;
     useClock();
     if (paused) setPaused(false);
-    holding = true;heldFor=0;gestureTurned=false;
+    holding = true;heldFor=0;gestureTurned=false;ratchet=0;
     note.textContent = 'turning back time';
   }
   function beginMelting(){
-    initialMelt=false;manualMelt=null;meltEnabled=true;
+    manualMelt=null;meltEnabled=true;
     if(paused)setPaused(false);
-    clockHintDismissed=true;geometryDirty=true;refreshTimeControl();start();
+    geometryDirty=true;refreshTimeControl();start();
   }
   function showClear(){
-    meltEnabled=false;initialMelt=false;manualMelt=null;pauseTween=null;
-    charge=energy=1;meltAge=0;resetFluid();resetAmbient();geometryDirty=true;refreshTimeControl();
+    meltEnabled=false;manualMelt=null;pauseTween=null;
+    defocus=0;charge=energy=1;meltAge=0;resetFluid();resetAmbient();geometryDirty=true;refreshTimeControl();
     if(paused&&!motion.matches)setPaused(false);else {render(0);start();}
   }
   function release(event) {
@@ -749,7 +787,7 @@
     const clickedClear=event?.type==='pointerup'&&gesture?.startedClear&&!gesture.moved&&!gestureTurned&&performance.now()-gesture.startedAt<500;
     windingGain=1;windingOffset=0;keyWinding=false;
     if(!paused)handTime=localClockSeconds();
-    clockHintDismissed=true;windHint.style.display='none';holding=false;angle=null;gestureCenter=null;
+    holding=false;angle=null;gestureCenter=null;
     if(wasWinding&&charge>=.999)charge=energy=1;
     if(wasWinding&&!paused){meltEnabled=true;refreshTimeControl();}
     if(clickedClear)beginMelting();
@@ -785,7 +823,7 @@
     return points;
   }
   document.addEventListener('pointerdown',event=>{
-    if(!ready||!event.isPrimary||event.button!==0||event.target.closest('.melt-ui,.hill-ui'))return;
+    if(!ready||!event.isPrimary||event.button!==0||event.target.closest('.music,#still,.hill-ui')||overCopy(event))return;
     const m=currentMelt();
     const outline=boundary((u,v)=>watchPoint(u,v,m),.09,.01,.91,.99);
     if(!nearShape(outline,event.clientX,event.clientY+scrollY,24))return;
@@ -793,20 +831,17 @@
     clockGesture={startedClear:m<.025&&!pauseTween,startedAt:performance.now(),x:event.clientX,y:event.clientY,moved:false};
     gestureCenter=watchPoint(.5,.5,m);clock.setPointerCapture(event.pointerId);wind(event.pointerType);angle=pointerAngle(event);
   });
-  // Hit-test the painted link/control outlines, not their unmelted DOM boxes.
+  // During the transition, follow painted link outlines. Once settled, use
+  // native links for selection, keyboard navigation and modifier clicks.
   document.addEventListener('click',event=>{
-    if(!ready||event.detail===0||event.target.closest('.melt-ui,.hill-ui')||(W<=760&&event.target.closest('#still')))return;
-    event.preventDefault();event.stopPropagation();
-    const m=currentMelt();
-    for(const el of document.querySelectorAll('a:not(.music a):not(.melt-ui a):not(.hill-ui a),#still,#music-toggle')){
-      if(W<=760&&el===still)continue;
-      const b=el.getBoundingClientRect();
-      const padX=el===still?28:0,padY=el===still?22:0;
-      const shape=boundary((x,y)=>flow(x,y,m,'text'),b.left-padX,b.top+scrollY-padY,b.right+padX,b.bottom+scrollY+padY);
-      if(contains(shape,event.clientX,event.clientY+scrollY)){
-        if(el===still)toggleTime();else if(el.id==='music-toggle')el.click();else window.open(el.href,'_blank','noopener,noreferrer');
-        return;
-      }
+    if(!ready||event.detail===0)return;
+    readingPinned=overCopy(event);
+    if(!readingPinned||intro.classList.contains('legible'))return;
+    event.preventDefault();
+    for(const link of intro.querySelectorAll('a')){
+      const b=link.getBoundingClientRect();
+      const shape=boundary((x,y)=>flow(x,y,currentMelt(),'text'),b.left,b.top+scrollY-descent,b.right,b.bottom+scrollY-descent);
+      if(contains(shape,event.clientX,event.clientY+scrollY)){link.click();return;}
     }
   },true);
   clock.addEventListener('pointermove', event => {
@@ -814,11 +849,11 @@
     if(clockGesture&&Math.hypot(event.clientX-clockGesture.x,event.clientY-clockGesture.y)>6)clockGesture.moved=true;
     const center=gestureCenter;
     // Ignore the singularity at the spindle; crossing it is not a turn.
-    if(Math.hypot(event.clientX-center[0],event.clientY+scrollY-center[1])<clockBox.size*.10){angle=pointerAngle(event);return;}
+    if(Math.hypot(event.clientX-center[0],event.clientY+scrollY-center[1])<clockBox.size*.055){angle=pointerAngle(event);return;}
     const next = pointerAngle(event);
     const delta = Math.atan2(Math.sin(next-angle),Math.cos(next-angle));
-    if(Math.abs(delta)>.015)gestureTurned=true;
     ratchet+=delta;
+    if(Math.abs(ratchet)>.04)gestureTurned=true;
     while(ratchet>=DETENT){ratchetStep(1);ratchet-=DETENT;}
     while(ratchet<=-DETENT){ratchetStep(-1);ratchet+=DETENT;}
     angle=next;
@@ -839,11 +874,10 @@
   clock.addEventListener('click', event => {
     if(event.detail===0&&!holding&&performance.now()-lastKey>500){
       if(currentMelt()<.025){beginMelting();return;}
-      useClock();if(paused)setPaused(false);for(let i=0;i<4;i++)ratchetStep();
+      useClock();if(paused)setPaused(false);for(let i=0;i<4;i++)ratchetStep(-1);
     }
   });
   function useClock(){
-    initialMelt=false;
     if(manualMelt!==null){charge=energy=1-manualMelt;manualMelt=null;}
   }
   window.melting={
@@ -879,7 +913,7 @@
     useClock(){useClock();if(paused)setPaused(false);start();},
     resetInteraction(){resetFluid();geometryDirty=true;render(currentMelt());},
     setRegions(regions){material.setRegions(regions);geometryDirty=true;render(currentMelt());},
-    getState(){return {ready,paused,meltEnabled,clockStyle,meltProgress:currentMelt(),manual:manualMelt!==null,options:{...material.options},fluidActive,ambientTime,ambientActive:manualMelt===null&&!paused,renderMs:timing.frameMs};},
+    getState(){return {ready,paused,meltEnabled,clockStyle,meltProgress:currentMelt(),defocus,nightfall,clarity,manual:manualMelt!==null,options:{...material.options},fluidActive,ambientTime,ambientActive:manualMelt===null&&!paused,renderMs:timing.frameMs};},
     mapPoint(x,y,progress=currentMelt()){return material.map(x,y,progress);},
     samplePoint(x,y){return flow(x,y,currentMelt());},
     getClockCue(){
@@ -896,7 +930,6 @@
     defaults:{...MeltField.defaults},limits:MeltField.limits
   };
   function toggleTime(){
-    initialMelt=false;document.dispatchEvent(new Event('restoresweet'));
     if(paused||(!meltEnabled&&currentMelt()<.001)){beginMelting();}
     else {meltEnabled=false;setPaused(true);}
   }
@@ -908,16 +941,15 @@
   });
   document.querySelector('.clock-area').hidden = false;
   still.hidden = false;
-  Promise.all([loaded(photo),loaded(originalWatch),loaded(warmWatch),loaded(drapedWatch),loaded(album),prepareIcons()]).then(()=>{
+  Promise.all([loaded(photo),loaded(originalWatch),loaded(warmWatch),loaded(drapedWatch),prepareIcons()]).then(()=>{
     ready=true;resize();document.body.classList.add('liquid-ready');setPaused(paused);
   }).catch(error=>{console.warn('Painting unavailable; readable HTML retained.',error);document.querySelector('.clock-area').hidden=true;still.hidden=true;});
-  snoopy.addEventListener('load',()=>{if(ready){captureScene();render(currentMelt());}});
   window.addEventListener('resize',resize);
-  document.addEventListener('musicchange',()=>{if(ready){captureScene();render(currentMelt());}});
-  document.addEventListener('focusin',()=>{if(ready){captureScene();render(currentMelt());}});
+  document.addEventListener('musicchange',()=>{if(ready)render(currentMelt());});
   surface.addEventListener('webglcontextlost',event=>{
     event.preventDefault();cancelAnimationFrame(frame);ready=false;
     document.body.classList.remove('liquid-ready');
+    intro.style.translate='none';listener.hidden=true;
     document.querySelector('.clock-area').hidden=true;still.hidden=true;
   });
 })();

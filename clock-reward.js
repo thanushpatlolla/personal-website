@@ -13,11 +13,17 @@
   card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','congratulations!');
   card.innerHTML='<div class="hill-caption"><a class="congratulations-link" href="https://www.youtube.com/watch?v=oyFQVZ2h0V8" target="_blank" rel="noopener noreferrer">congratulations!</a></div><button class="hill-close" type="button" aria-label="Close congratulations photograph">×</button><img src="/assets/congratulations.png" alt="Shinji smiling beneath a blue sky"><span class="hill-caret" aria-hidden="true"></span>';
   document.body.append(card);
+  window.photoJourney.addFullscreen(card);
   let armed=false;
   document.addEventListener('lakeactivate',()=>{armed=true;card.hidden=true;update();});
   document.addEventListener('clockreward',()=>{armed=false;card.hidden=false;update();});
-  card.querySelector('button').addEventListener('click',()=>{card.hidden=true;});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')card.hidden=true;});
+  card.querySelector('.hill-close').addEventListener('click',()=>{
+    card.hidden=true;document.querySelector('#clock').focus({preventScroll:true});
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(!card.hidden&&!event.target.closest('#viewer,#clock-reward,#clock'))card.hidden=true;
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#viewer').open)card.hidden=true;});
   function update(){
     if(!armed&&card.hidden){cue.style.opacity='0';return;}
     const b=api.getClockBounds();if(!b)return;
@@ -26,9 +32,14 @@
     const anchor=api.getClockCue();
     const cueScale=Math.max(.55,Math.min(1,(b.right-b.left)/265));
     cue.setAttribute('transform',`translate(${anchor.point[0]+72*cueScale},${anchor.point[1]-22*cueScale})`);
-    cue.style.opacity=armed&&anchor.hovered?'1':'0';
+    cue.style.opacity=armed&&(anchor.hovered||matchMedia('(hover: none)').matches)?'1':'0';
     if(!card.hidden){
       const cw=card.offsetWidth,ch=card.offsetHeight,cy=(b.top+b.bottom)/2;
+      if(innerWidth<=760){
+        card.style.left=(innerWidth-cw)/2+'px';
+        card.style.top=Math.max(scrollY+56,b.bottom+28)+'px';
+        return;
+      }
       card.style.left=Math.max(12,Math.min(innerWidth-cw-12,b.right+18))+'px';
       const top=Math.max(scrollY+12,Math.min(scrollY+innerHeight-ch-12,cy-ch/2));
       card.style.top=top+'px';card.style.setProperty('--caret-y',Math.max(40,Math.min(ch-18,cy-top))+'px');
