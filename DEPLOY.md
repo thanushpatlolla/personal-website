@@ -36,6 +36,13 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
+Production is revision 182 at 243daf0, the raised single-column layout.
+Verified the live HTML, versioned scripts, CSS, audio, dance asset and six
+discovery interactions on desktop and mobile after fast-forwarding main.
+The sampler is an experiment on a separate branch, outside this approval.
+
+## Earlier releases
+
 User authorized all current design through revision172 on 2026-11-17.
 Includes clear startup that automatically melts with stronger activated text melting, gentler swirling terrain, removed birds and tuning panel, revised songs (Nardis peak, Mysterons forest, Weird Fishes lake), protected music/time controls, and removed Spotify social link. Preview-branch builds remain disabled. Verify live revision172 after pushing main.
 
