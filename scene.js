@@ -18,14 +18,15 @@
   const DETENT=Math.PI/24;
   let windingGain=1, lightPhase=0, nightfall=0, defocus=0;
   const softLimit=1/6; // Half a turn of extra blur beyond the automatic melt.
-  // Positive screen-space angles are clockwise. Each endpoint hands excess
-  // travel to the sky, so crossing it never costs a partial detent.
+  // Keep the signed travel beyond either end of the melt range. Reversing
+  // unwinds that same stretch of daylight before it reaches the paint again.
   function advanceClock(turns){
-    const travel=turns*windingGain;
-    const next=charge-defocus-travel/3;
+    const position=charge-defocus-lightPhase/(2*Math.PI);
+    const next=position-turns*windingGain/3;
     charge=Math.max(0,Math.min(1,next));
     defocus=Math.max(0,Math.min(softLimit,-next));
-    lightPhase+=(charge-defocus-next)*2*Math.PI; // 1.5 more turns to the opposite light
+    const surplus=charge-defocus-next;
+    lightPhase=Math.abs(surplus)<1e-9?0:surplus*2*Math.PI;
   }
   function ratchetStep(direction){
     windingOffset+=direction*92;
@@ -66,9 +67,10 @@
     const onClock=holding||keyWinding||(!clockHintDismissed&&((focus===clock&&clock.matches(':focus-visible'))||pointerOnClock));
     const b=still.getBoundingClientRect();
     const onTime=(focus===still&&still.matches(':focus-visible'))||(p&&contains(boundary((x,y)=>flow(x,y,m,'text'),b.left-28,b.top+scrollY-22,b.right+28,b.bottom+scrollY+22),p.x,p.y));
-    timeUnderline.style.display=onTime&&W>760?'':'none';windHint.style.display=onClock?'':'none';
+    const showRim=onClock||window.photoJourney?.showing('clock-reward');
+    timeUnderline.style.display=onTime&&W>760?'':'none';windHint.style.display=showRim?'':'none';
     if(onTime){let d='';for(let i=0;i<=16;i++){const a=flow(b.left+12+(b.width-12)*i/16,b.bottom+scrollY+3,m,'text');d+=(i?'L':'M')+a[0]+','+a[1];}timeUnderline.setAttribute('d',d);}
-    if(onClock){
+    if(showRim){
       // The arc is attached to UV points just outside the painted rim, so it
       // shares every deformation, perspective change and mouse pull of the dial.
       const edge=clockRimPoints;
@@ -358,8 +360,10 @@
     feel.resize(W,H,(H-photo.naturalHeight*photoScale)/2,photo.naturalHeight*photoScale,{...readingBox,width:bounds.width,height:bounds.height});
     // Lift the content without moving the simulation's masks or changing page height.
     const besideClock=clockStyle==='warm'||clockStyle==='original';
-    const lift=W<=760?4:10;
-    const shift=besideClock?Math.max(-lift,clockBox.y-readingBox.top):-lift;
+    // The tilted face begins 14% down the square texture. Match the top
+    // of the capitals (5px below the line box) without lifting short layouts further.
+    const dialTop=clockBox.y+.14*clockBox.size;
+    const shift=besideClock&&W>760?Math.max(-4,dialTop-5-readingBox.top):-4;
     intro.style.setProperty('--intro-shift',shift+'px');
     const bio=intro.querySelector('.bio');
     readingBox.top+=shift;readingBox.bottom+=shift;
@@ -766,7 +770,8 @@
       if(motionDt>0&&advanceAmbient(motionDt)&&currentMelt()>.001)geometryDirty=true;
       heldFor=holding?heldFor+dt:0;
       if(holding&&heldFor>.55&&!gestureTurned)advanceClock(-dt*.65);
-      if(!holding&&!keyWinding&&meltEnabled){
+      // Preserve the endpoint between gestures while the clock is changing the light.
+      if(!holding&&!keyWinding&&meltEnabled&&lightPhase===0){
         charge=Math.max(0,charge-motionDt/5.5);
         defocus=Math.max(0,defocus-dt*.09);
       }
@@ -836,12 +841,12 @@
     note.textContent = 'turning back time';
   }
   function beginMelting(){
-    manualMelt=null;meltEnabled=true;
+    lightPhase=0;manualMelt=null;meltEnabled=true;
     if(paused)setPaused(false);
     geometryDirty=true;refreshTimeControl();start();
   }
   function showClear(){
-    meltEnabled=false;manualMelt=null;pauseTween=null;
+    lightPhase=0;meltEnabled=false;manualMelt=null;pauseTween=null;
     defocus=0;charge=energy=1;meltAge=0;resetFluid();resetAmbient();geometryDirty=true;refreshTimeControl();
     if(paused&&!motion.matches)setPaused(false);else {render(0);start();}
   }
@@ -1027,6 +1032,7 @@
     ready=true;resize();document.body.classList.add('liquid-ready');setPaused(paused);
   }).catch(error=>{console.warn('Painting unavailable; readable HTML retained.',error);document.querySelector('.clock-area').hidden=true;still.hidden=true;});
   window.addEventListener('resize',resize);
+  document.addEventListener('discoveryviewchange',()=>requestAnimationFrame(()=>render(currentMelt())));
   document.addEventListener('musicchange',()=>{if(ready){captureScene();render(currentMelt());}});
   document.addEventListener('focusin',()=>{if(ready){captureScene();render(currentMelt());}});
   surface.addEventListener('webglcontextlost',event=>{

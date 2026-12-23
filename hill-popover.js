@@ -41,7 +41,7 @@
   }
   let open=false,focused=false,hover=false,started=0;
   function show(value){
-    if(value&&hasCard&&!window.photoJourney.open(config.id))return;
+    if(value&&!window.photoJourney.open(config.id))return;
     open=value;
     if(open)config.action();
     if(!hasCard){
@@ -113,11 +113,13 @@
     const facePoints=[];
     for(let j=0;j<face.length-1;j++)for(let i=0;i<=6;i++){const t=i/6,a=face[j],b=face[j+1];facePoints.push(map([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]));}
     const facePath=facePoints.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ');
-    outline.setAttribute('d',path+' '+facePath);outline.style.opacity=hover||focused||open?'1':'0';
+    const revealed=window.photoJourney.showing(config.id);
+    const highlighted=hover||focused||revealed;
+    outline.setAttribute('d',path+' '+facePath);outline.style.opacity=highlighted||open?'1':'0';
     if(hint){
       const a=map(config.hint);
       hint.setAttribute('transform',`translate(${a[0]},${a[1]})`);
-      hint.style.opacity=hover||focused||(open&&!hasCard)?'1':touch.matches&&!open?'.65':'0';
+      hint.style.opacity=highlighted||(open&&!hasCard)?'1':touch.matches&&!open&&!window.photoJourney.reviewing?'.65':'0';
     }
     if(open&&hasCard){
       const a=map(config.anchor),cw=card.offsetWidth,ch=card.offsetHeight;

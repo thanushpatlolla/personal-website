@@ -1,8 +1,23 @@
-/* The lake unlocks the clock. Only the four photographs count. */
+/* The lake unlocks the clock. Review reuses the hover cues without replaying discoveries. */
 (() => {
-  const photos=['peak-photo','hill-photo','lake-song','clock-reward'];
+  const places=['peak-photo','hill-photo','lake-song','clock-reward','valley-hint','listener'];
   const discovered=new Set();
   const counter=document.querySelector('#photo-count');
+  const count=counter.querySelector('span');
+  let reviewing=false;
+  function review(value){
+    if(reviewing===value)return;
+    reviewing=value;
+    counter.setAttribute('aria-pressed',String(value));
+    document.dispatchEvent(new Event('discoveryviewchange'));
+  }
+  counter.addEventListener('click',()=>review(!reviewing));
+  document.addEventListener('click',event=>{
+    if(reviewing&&!counter.contains(event.target))review(false);
+  },true);
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape')review(false);
+  });
   const viewer=document.querySelector('#viewer');
   const image=viewer.querySelector('img');
   const canOpen=id=>id!=='clock-reward'||discovered.has('lake-song');
@@ -12,13 +27,15 @@
   });
   window.photoJourney={
     canOpen,
+    get reviewing(){return reviewing;},
+    showing:id=>reviewing&&discovered.has(id),
     open(id){
       if(!canOpen(id))return false;
-      if(photos.includes(id)&&!discovered.has(id)){
+      if(places.includes(id)&&!discovered.has(id)){
         discovered.add(id);
         counter.hidden=false;
-        counter.textContent=discovered.size+' / '+photos.length;
-        counter.setAttribute('aria-label',discovered.size+' of '+photos.length+' photos found');
+        count.textContent=discovered.size+' / '+places.length;
+        counter.setAttribute('aria-label','Show discoveries, '+discovered.size+' of '+places.length+' found');
         document.dispatchEvent(new Event('discoverychange'));
       }
       return true;

@@ -878,3 +878,22 @@ paint and link targets. Clear and focused text retain the original spacing.
 
 Opening the loss landscape now plays “Movement 7” from Promises
 (2-q18UOLxi0) from the beginning. The previous track is in revision 175.
+
+## Revision 177 · design/clock-and-discoveries
+
+- The record button counts the four photos, loss landscape and Snoopy once
+  each per visit. Click it to show the existing hover cues together in place.
+  It never plays audio or opens a photo. Click again, click elsewhere or
+  press Escape to leave. The lake still arms the clock separately.
+- The button aligns with pause time on the right and mirrors the player’s
+  bottom inset on desktop. At 1000px and below it sits above the dial.
+- Align the clear intro with the visible banked clock face on taller layouts.
+  Limit the lift to 4px on shorter layouts. Keep the natural relative motion
+  during melt. The first sentence is still open for discussion.
+- Retain signed turns beyond either end of the melt range. Reverse through
+  the lighting change before changing melt or blur, even across releases.
+  Auto-melt and blur decay wait while there is outstanding lighting travel.
+  Explicitly restarting the melt returns the scene to daylight.
+- Checked all six discoveries with the mouse and touch, including review
+  with music paused, and checked keyboard winding through night and back.
+  Use node --test tests/*.test.cjs for the regression suite.

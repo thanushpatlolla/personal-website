@@ -9,6 +9,7 @@
     text.setAttribute('y',y);text.setAttribute('text-anchor','middle');cue.append(text);
   }
   layer.append(cue);document.body.append(layer);
+  const counter=document.querySelector('#photo-count');
   const card=document.createElement('aside');card.id='clock-reward';card.className='hill-ui hill-photo has-caption';
   card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','congratulations!');
   card.innerHTML='<div class="hill-caption"><a class="congratulations-link" href="https://www.youtube.com/watch?v=oyFQVZ2h0V8" target="_blank" rel="noopener noreferrer">congratulations!</a></div><button class="hill-close" type="button" aria-label="Close congratulations photograph">×</button><img src="/assets/congratulations.png" alt="Shinji smiling beneath a blue sky"><span class="hill-caret" aria-hidden="true"></span>';
@@ -20,19 +21,22 @@
   card.querySelector('.hill-close').addEventListener('click',()=>{
     card.hidden=true;document.querySelector('#clock').focus({preventScroll:true});
   });
+  document.addEventListener('discoveryviewchange',()=>{if(window.photoJourney.reviewing)card.hidden=true;});
   document.addEventListener('pointerdown',event=>{
     if(!card.hidden&&!event.target.closest('#viewer,#clock-reward,#clock'))card.hidden=true;
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#viewer').open)card.hidden=true;});
   function update(){
-    if(!armed&&card.hidden){cue.style.opacity='0';return;}
+    const revealed=window.photoJourney.showing('clock-reward');
+    if(!revealed&&!armed&&card.hidden){cue.style.opacity='0';return;}
     const b=api.getClockBounds();if(!b)return;
     const h=parseFloat(document.querySelector('#liquid-surface').style.height);
     layer.setAttribute('viewBox',`0 0 ${innerWidth} ${h}`);layer.style.height=h+'px';
     const anchor=api.getClockCue();
     const cueScale=Math.max(.55,Math.min(1,(b.right-b.left)/265));
     cue.setAttribute('transform',`translate(${anchor.point[0]+72*cueScale},${anchor.point[1]-22*cueScale})`);
-    cue.style.opacity=armed&&(anchor.hovered||matchMedia('(hover: none)').matches)?'1':'0';
+    const hint=armed&&(anchor.hovered||(!window.photoJourney.reviewing&&matchMedia('(hover: none)').matches));
+    cue.style.opacity=revealed||hint?'1':'0';
     if(!card.hidden){
       const cw=card.offsetWidth,ch=card.offsetHeight,cy=(b.top+b.bottom)/2;
       if(innerWidth<=760){
@@ -41,7 +45,8 @@
         return;
       }
       card.style.left=Math.max(12,Math.min(innerWidth-cw-12,b.right+18))+'px';
-      const top=Math.max(scrollY+12,Math.min(scrollY+innerHeight-ch-12,cy-ch/2));
+      const margin=counter.getBoundingClientRect().bottom+8;
+      const top=Math.min(scrollY+innerHeight-ch-12,Math.max(scrollY+margin,cy-ch/2));
       card.style.top=top+'px';card.style.setProperty('--caret-y',Math.max(40,Math.min(ch-18,cy-top))+'px');
     }
   }

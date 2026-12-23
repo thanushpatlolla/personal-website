@@ -1,4 +1,4 @@
-/* Songs are added in discovery order, independently of the photo count. */
+/* Songs are added in discovery order, independently of the landmark count. */
 (() => {
   const button=document.querySelector('#music-toggle'),audio=document.querySelector('#song');
   const status=document.querySelector('#music-status'),icon=document.querySelector('.record-play');
@@ -35,13 +35,22 @@
     listener.title='♪ '+pick.artist+' — '+pick.title;
     listener.setAttribute('aria-label','Play '+pick.title+' by '+pick.artist);
   }
-  listener.addEventListener('click',()=>select(listenerPick(),true));
+  listener.addEventListener('click',()=>{
+    window.photoJourney.open('listener');
+    select(listenerPick(),true);
+  });
+  function updateListener(){
+    const revealed=window.photoJourney.showing('listener');
+    listener.classList.toggle('revealed',revealed);
+    listener.hidden=!window.melting?.getState().ready||(!revealed&&(audio.paused||audio.ended));
+  }
+  document.addEventListener('discoveryviewchange',updateListener);
   function sync(){
     const t=tracks[current],playing=!audio.paused&&!audio.ended;
     button.setAttribute('aria-pressed',String(playing));
     button.setAttribute('aria-label',`${playing?'Pause':'Play'} ${t.title} by ${t.artist}`);
     status.textContent='';icon.textContent=playing?'Ⅱ':'▶';
-    listener.hidden=!playing||!window.melting?.getState().ready;
+    updateListener();
     document.dispatchEvent(new Event('musicchange'));
   }
   async function select(key,autoplay=false){

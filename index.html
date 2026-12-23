@@ -20,7 +20,7 @@
     <link rel="canonical" href="https://thanushpatlolla.com/">
     <link rel="icon" href="/favicon.svg?v=41" type="image/svg+xml">
     <link rel="preload" href="/assets/mountains.jpg" as="image">
-    <link rel="stylesheet" href="/style.css?v=176">
+    <link rel="stylesheet" href="/style.css?v=177">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -106,7 +106,14 @@
       </div>
     </main>
     <span id="time-note" class="visually-hidden" aria-hidden="true">time is passing</span>
-    <output id="photo-count" class="hill-ui" aria-live="polite" hidden></output>
+    <button id="photo-count" type="button" class="hill-ui" aria-pressed="false" hidden>
+      <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor">
+        <circle cx="10" cy="10" r="9" stroke-width="1.3"/>
+        <path d="M3.6 9a6.5 6.5 0 0 1 5.4-5.4M16.4 11a6.5 6.5 0 0 1-5.4 5.4"/>
+        <circle cx="10" cy="10" r="2.4" stroke-width="2.6"/>
+      </svg>
+      <span aria-live="polite"></span>
+    </button>
     <dialog id="viewer" class="hill-ui" aria-label="Full-screen photograph">
       <button type="button" class="hill-close" aria-label="Exit full screen" autofocus>×</button>
       <img alt="">
@@ -130,10 +137,10 @@
     </aside>
     <script src="/melt-field.js?v=135" defer></script>
     <script src="/melt-feel.js?v=163" defer></script>
-    <script src="/scene.js?v=176" defer></script>
-    <script src="/photo-journey.js?v=173" defer></script>
-    <script src="/music.js?v=176" defer></script>
-    <script src="/hill-popover.js?v=175" defer></script>
-    <script src="/clock-reward.js?v=173" defer></script>
+    <script src="/scene.js?v=177" defer></script>
+    <script src="/photo-journey.js?v=177" defer></script>
+    <script src="/music.js?v=177" defer></script>
+    <script src="/hill-popover.js?v=177" defer></script>
+    <script src="/clock-reward.js?v=177" defer></script>
   </body>
 </html>
