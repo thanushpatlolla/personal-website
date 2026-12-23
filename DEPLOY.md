@@ -36,16 +36,22 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
-Production is revision 186 at 35fb2e6. Cloudflare Workers Builds succeeded.
-The live HTML, scripts, CSS and watch photograph matched this commit.
-Verified repeat opens, the caption link destination, framed enlargement
-and song selection at 1280, 390 and 320px. All 19 regression tests passed.
+Production is revision 190 at 8d56e23. Cloudflare Workers Builds succeeded.
+The bio starts with “Right now”, the pedal uses a square charcoal frame,
+and the landscape captions are “moon”, “far away” and “an old game”.
+The first mobile checks caught mixed versions during rollout. Two later
+runs at 390, 320 and 1280px passed the bio, pedal crop, viewer, link
+target and playback checks. Browser HTML only differed from the release
+by the Cloudflare analytics script. All 19 regression tests passed.
 
 The user explicitly excluded the sampler. Keep it on `design/landscape-sampler`.
 Production serves identical HTML at / and /?play. The sampler script,
 stylesheet and a representative audio sample all returned 404.
 
 ## Earlier releases
+
+Revision 186 at 35fb2e6 introduced the watch photo with separate caption
+and expand actions, plus repeat clock discovery after visiting the lake.
 
 Revision 183 at d150d1b introduced the daily lighting cycle, normal melt
 on release at night and the framed photo viewer.
