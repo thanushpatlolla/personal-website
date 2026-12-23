@@ -19,7 +19,7 @@ remaining unchanged. This was discovered and corrected on 2026-11-17.
 
 ## Workflow
 
-- Make and preview design edits locally on `design/melting-landscape`.
+- Make and preview design edits locally on `design/clock-and-discoveries`.
 - Commit and push the design branch to preserve work; this must not deploy.
 - Publish only after user authorization, by fast-forwarding `main` to the
   approved commit. Do not include unapproved later design commits.
@@ -36,13 +36,19 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
-Production is revision 183 at d150d1b. Cloudflare Workers Builds succeeded.
-The deployed HTML references the approved CSS and scripts, with no sampler.
-Verified night release with a mouse drag, and framed photos and the outgoing
-congratulations video link at 1280, 390 and 320px. The user explicitly
-excluded the sampler experiment from this release.
+Production is revision 186 at 35fb2e6. Cloudflare Workers Builds succeeded.
+The live HTML, scripts, CSS and watch photograph matched this commit.
+Verified repeat opens, the caption link destination, framed enlargement
+and song selection at 1280, 390 and 320px. All 19 regression tests passed.
+
+The user explicitly excluded the sampler. Keep it on `design/landscape-sampler`.
+Production serves identical HTML at / and /?play. The sampler script,
+stylesheet and a representative audio sample all returned 404.
 
 ## Earlier releases
+
+Revision 183 at d150d1b introduced the daily lighting cycle, normal melt
+on release at night and the framed photo viewer.
 
 Revision 182 at 243daf0 introduced the raised single-column layout.
 Verified the live HTML, versioned scripts, CSS, audio, dance asset and six
