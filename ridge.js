@@ -14,7 +14,7 @@ export function profile(points){
   }
   return heights;
 }
-export function ridgeEditor(onClick,onTrace,onMode){
+export function ridgeEditor(onClick,onTrace,onMode,onRetune){
   const sites=['peak-photo','valley-hint'].map(id=>{
     const target=document.querySelector('.hill-target[data-place="'+id+'"]');
     return {id,target,outline:target?.nextElementSibling,points:target?JSON.parse(target.dataset.profile):[]};
@@ -31,6 +31,7 @@ export function ridgeEditor(onClick,onTrace,onMode){
   };
   $('saddle').onclick=()=>set(1);
   $('crest').onclick=()=>set(0);
+  $('retune').onclick=()=>onRetune(index,degrees);
   $('scatter').onclick=()=>{
     const steps=index?[0,3,6,10,14]:[0,4,7,9,12,15];
     onTrace(steps.map(i=>({ridge:index,step:i+bar*16,pitch:degrees[i],level:i%4?.72:1})));
@@ -45,10 +46,11 @@ export function ridgeEditor(onClick,onTrace,onMode){
     if(!active)return false;
     const id=clip.key+'/'+bar;
     if(previous!==id){
-      const n=notes.find(n=>n.key===clip.key&&Math.floor(n.step/16)===bar&&n.ridge!=null);
+      const n=notes.find(n=>n.key===clip.key&&Math.floor(n.step/16)===bar&&!n.off&&n.ridge!=null);
       if(n&&allowed[n.ridge])index=n.ridge;
       previous=id;
     }
+    $('retune').disabled=!notes.some(n=>n.key===clip.key&&!n.off&&Math.floor(n.step/16)===bar);
     const site=sites[index];
     const h=profile(site.points);
     const choices=[-5,-3,0,2,4,7,9];
@@ -63,11 +65,16 @@ export function ridgeEditor(onClick,onTrace,onMode){
       const step=bar*16+i;
       const n=notes.find(n=>n.key===clip.key&&n.step===step);
       b.style.setProperty('--rise',(84-y*68)+'%');
-      b.setAttribute('aria-pressed',String(!!n));
-      b.setAttribute('aria-label',clip.role+' · '+(i+1)+' · '+degrees[i]+' semitones');
+      const pitch=n?.pitch??degrees[i];
+      b.setAttribute('aria-pressed',String(!!n&&!n.off));
+      b.setAttribute('aria-label',clip.role+' · '+(i+1)+' · '+pitch+' semitones'+(n?.off?' · off':''));
+      if(n&&!n.off)b.dataset.pitch=(pitch>0?'+':'')+pitch;
       b.title=b.getAttribute('aria-label');
       b.dataset.step=step;
-      b.onclick=()=>onClick(step,degrees[i]);
+      b.onclick=e=>{
+        onClick(step,degrees[i],index);
+        if(!e.detail)buttons[i].focus({preventScroll:true});
+      };
       melody.append(b);
       return b;
     });

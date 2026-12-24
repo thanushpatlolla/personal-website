@@ -1,5 +1,6 @@
 // A session file is a score. It references only named recordings on this site.
 // Neither the original audio nor any rendered samples are written into it.
+import {isOn} from './steps.js';
 import {records, defaults, original, getSource, slice, prepare} from './instrument.js';
 
 const check=condition=>{if(!condition)throw new Error('Invalid landscape score');};
@@ -13,14 +14,15 @@ export function scoreFile({clips,notes,bars,bpm,swing,matched,solo,selected}){
     const fields=Object.fromEntries(Object.keys(defaults).map(k=>[k,c[k]]));
     return {...fields,id:c.id,key:c.key,start:c.start,length:c.length,extra:!!c.extra,opening:c.role==='opening',full:!!c.raw};
   });
-  return JSON.stringify({landscape:1,clips:rows,notes,bars,bpm,swing,matched,solo,selected:selected.key});
+  return JSON.stringify({landscape:1,clips:rows,notes:notes.filter(isOn),
+    inactive:notes.filter(n=>n.off),bars,bpm,swing,matched,solo,selected:selected.key});
 }
 export function parseScore(text){
   check(typeof text==='string'&&text.length<=512000);
-  const {landscape,clips:rows,notes,bars,bpm,swing,matched,solo,selected}=JSON.parse(text);
+  const {landscape,clips:rows,notes,inactive=[],bars,bpm,swing,matched,solo,selected}=JSON.parse(text);
   check(landscape===1&&Array.isArray(rows)&&rows.length>=1&&rows.length<=26);
   check(Number.isInteger(bars)&&bounded(bars,1,8)&&bounded(bpm,55,165)&&bounded(swing,0,.4));
-  check(Array.isArray(notes)&&notes.length<=bars*16*rows.length&&typeof matched==='boolean');
+  check(Array.isArray(notes)&&Array.isArray(inactive)&&notes.length+inactive.length<=bars*16*rows.length&&typeof matched==='boolean');
   const keys=new Set(),seen=new Set(),steps=new Set();
   const clips=rows.map(row=>{
     const {id,key,start,length,extra,full}=row;
@@ -41,12 +43,12 @@ export function parseScore(text){
   check(keys.has(selected)&&(solo==null||keys.has(solo)));
   check(clips.every(c=>seen.has(c.id)));
   check(records.every(r=>seen.has(r.id)||!keys.has(r.key)));
-  const phrase=notes.map(({key,step,pitch,level,ridge})=>{
+  const phrase=notes.concat(inactive).map(({key,step,pitch,level,ridge},i)=>{
     check(keys.has(key)&&Number.isInteger(step)&&bounded(step,0,bars*16-1));
     check(bounded(level,.1,1.4)&&Number.isInteger(pitch)&&bounded(pitch,-12,12));
     check(!steps.has(key+step));steps.add(key+step);
     check(ridge==null||ridge===0||ridge===1);
-    return {key,step,pitch,level,ridge};
+    return {key,step,pitch,level,ridge,...(i>=notes.length?{off:true}:{})};
   });
   return {clips,notes:phrase,bars,bpm,swing,matched,solo,selected:clips.find(c=>c.key===selected),
     full:clips.filter((_,i)=>rows[i].full)};

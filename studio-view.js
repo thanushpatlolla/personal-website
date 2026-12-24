@@ -1,3 +1,4 @@
+import {toggleStep,applyRidge,isOn} from './steps.js';
 import {scoreFile,parseScore,restoreScore} from './session.js';
 import {ridgeEditor} from './ridge.js';
 import {records,original,clamp,defaults,getSource,unload,slice,prepare,mixer,stepTime,renderLoop} from './instrument.js';
@@ -276,6 +277,7 @@ function choose(clip){
 }
 function setTab(name){
   tab=name;
+  $('pattern-match').hidden=tab!=='score';
   for(const el of $all('#editor nav button')){
     const on=el.dataset.tab===tab;
     pressed(el,on);$(el.dataset.tab).hidden=!on;
@@ -307,11 +309,11 @@ $('reset').onclick=()=>{
   Object.assign(selected,{speed:1,pitch:0,start:record.start,length:record.length,raw:null});
   wave.set(selected,full);updateSound(selected,true);
 };
-$('match').onclick=()=>{
+$('pattern-match').onclick=$('match').onclick=()=>{
   matched=!matched;pressed($('match'),matched);
   for(const clip of clips)updateSound(clip,clip===selected&&repeat);
   adjustments();
-  message(matched?'G major / E minor · estimated from each cut · drums unchanged':'Original tuning');
+  message(matched?'G major / E minor estimate · drums unchanged':'Auto pitch off · manual edits kept');
 };
 const pct=x=>Math.round(x*100)+'%';
 const signed=x=>(x>0?'+':'')+x;
@@ -341,7 +343,8 @@ function adjustments(){
   $('tuning').textContent=signed(selected.pitch)+(shift?' ('+signed(shift)+')':'')+' st';
   for(const field of ['reverse','mute'])pressed($(field),selected[field]);
   pressed($('solo'),selected.key===solo);pressed($('match'),matched);
-  $('match').textContent=matched?'✓ matched':'Match keys';
+  pressed($('pattern-match'),matched);
+  $('match').textContent=$('pattern-match').textContent=matched?'✓ Auto pitch':'Auto pitch';
 }
 for(const el of $all('.adjust input')){
   const live=!['speed','pitch','attack','release'].includes(el.id);
@@ -371,20 +374,16 @@ function checkpoint(){
   if(history.length>64)history.shift();
   controls();
 }
-function put(key,step,toggle=false){
-  const index=notes.findIndex(n=>n.key===key&&n.step===step);
-  if(index<0)notes.push({key,step,level:1,pitch:0});
-  else if(toggle)notes.splice(index,1);
+function put(key,step){
+  const i=notes.findIndex(n=>n.key===key&&n.step===step);
+  if(i<0)notes.push({key,step,level:1,pitch:0});
+  else if(notes[i].off)notes[i]={key,step,level:1,pitch:0};
   grid();controls();
 }
-const ridge=ridgeEditor((step,pitch)=>{
+const ridge=ridgeEditor((step,pitch,index)=>{
   checkpoint();
-  const n=notes.find(n=>n.key===selected.key&&n.step===step);
-  if(n)notes.splice(notes.indexOf(n),1);
-  else{
-    notes.push({step,key:selected.key,pitch,level:1});
-    hear(selected,1,pitch);
-  }
+  const note=toggleStep(notes,selected.key,step,pitch,index);
+  if(!note.off&&!running)hear(selected,note.level,note.pitch);
   grid();controls();
 },phrase=>{
   checkpoint();
@@ -392,7 +391,12 @@ const ridge=ridgeEditor((step,pitch)=>{
   notes.push(...phrase.map(n=>({...n,key:selected.key})));
   grid();controls();
   if(!running)start(undefined,bar);
-},grid);
+},grid,(index,degrees)=>{
+  checkpoint();
+  applyRidge(notes,selected.key,bar,index,degrees);
+  grid();controls();
+  message(selected.key+' · bar '+(bar+1)+' repitched · rhythm kept');
+});
 function hear(clip,level,pitch){
   enable();
   if(!audible(clip))return;
@@ -403,18 +407,26 @@ function cellFor(clip,step){
   const cell=button('',event=>{
     if(cell.dataset.dragged){delete cell.dataset.dragged;return;}
     checkpoint();
-    if(event.shiftKey&&note){note.level=note.level===1?.48:note.level===.48?1.3:1;grid();}
-    else put(clip.key,step,true);
-    if(!running&&(!note||event.shiftKey))hear(clip,note?.level??1,note?.pitch??0);
+    let hit=note;
+    if(event.shiftKey&&note&&!note.off)note.level=note.level===1?.48:note.level===.48?1.3:1;
+    else hit=toggleStep(notes,clip.key,step);
+    grid();controls();
+    if(!running&&!hit.off)hear(clip,hit.level,hit.pitch);
     if(!event.detail)document.querySelector('#roll [data-key="'+clip.key+'"][data-step="'+step+'"]')?.focus({preventScroll:true});
-  },clip.role+' · '+(step%16+1)+(note?' · '+signed(note.pitch)+' st':''));
-  cell.setAttribute('aria-label',cell.title);cell.dataset.step=step;cell.dataset.key=clip.key;
-  pressed(cell,!!note);
+  });
+  cell.dataset.step=step;cell.dataset.key=clip.key;
+  pressed(cell,!!note&&!note.off);
   function mark(n){
+    const label=clip.role+' · '+(step%16+1)+(n?' · '+signed(n.pitch)+' st · '+pct(n.level)+(n.off?' · off':''):'');
+    cell.title=label;
+    cell.setAttribute('aria-label',label);
+    if(!n)return;
     cell.style.setProperty('--velocity',n.level);
     cell.toggleAttribute('data-up',n.pitch>0);cell.toggleAttribute('data-down',n.pitch<0);
+    cell.toggleAttribute('data-off',!!n.off);
+    cell.dataset.pitch=signed(n.pitch);
   }
-  if(note)mark(note);
+  mark(note);
   let point,item;
   cell.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return;
@@ -430,6 +442,7 @@ function cellFor(clip,step){
       checkpoint();enable();
       item=note||{key:clip.key,step,level:1,pitch:0};
       if(!note)notes.push(item);
+      delete item.off;
       pressed(cell,true);cell.classList.add('adjusting');cell.dataset.dragged='yes';
     }
     const pitch=clamp(point.pitch+Math.round(dy/10),-12,12);
@@ -445,7 +458,7 @@ function cellFor(clip,step){
     item=point=null;dragging=false;
   };
   cell.onkeydown=e=>{
-    if(!note||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+    if(!note||note.off||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();checkpoint();
     if(e.key==='ArrowUp'||e.key==='ArrowDown')note.pitch=clamp(note.pitch+(e.key==='ArrowUp'?1:-1),-12,12);
     else note.level=clamp(note.level+(e.key==='ArrowRight'?.05:-.05),.1,1.4);
@@ -473,7 +486,7 @@ function grid(){
   $('bar').title=follow?'Keep this bar in view':'Follow the playing bar';
   for(const name of ['earlier','later','delete-bar'])$(name).disabled=bars===1;
   for(const name of ['extend','copy-bar'])$(name).disabled=bars>=8;
-  message(mapped?'Tap the ridge, or trace a phrase onto '+selected.key:'Tap to place a note · drag ↕ pitch, ↔ volume');
+  message(mapped?'Repitch keeps hits · trace replaces them':'Drag ↕ pitch, ↔ volume · tap to toggle');
   if(running)lastStep=null;
 }
 $('bar').onclick=()=>{
@@ -531,7 +544,7 @@ function schedule(){
     if(when>now+.105)return;
     if(when<now-.025)continue;
     for(const note of notes){
-      if(note.step!==next%(bars*16)||skip.delete(next+'/'+note.key))continue;
+      if(note.off||note.step!==next%(bars*16)||skip.delete(next+'/'+note.key))continue;
       const clip=byKey(note.key);
       if(!clip||!audible(clip))continue;
       mix.note(clip,when,note.level,note.pitch);
@@ -558,14 +571,14 @@ function controls(){
   $('run').textContent=running?'Ⅱ':'▶';
   $('run').setAttribute('aria-label',running?'Stop pattern':'Play pattern');
   $('tempo').textContent=bpm+' bpm';$('bpm').value=bpm;$('swing').value=swing;
-  $('clear').disabled=$('save').disabled=!notes.length;
+  $('clear').disabled=!notes.length; $('save').disabled=!notes.some(isOn);
   $('undo').disabled=!history.length;
   $('tips').textContent=armed?running?'Overdub · tap record to finish':'Play your first hit to begin':'Play the records or press their keys';
   $('collection').classList.toggle('recording',armed);
   const starter=!!clipFor('weird')&&!notes.length&&!history.length&&!armed;
   $('starter').hidden=!starter;
   $('undo').hidden=$('clear').hidden=starter;
-  for(const el of $('beats').children)el.classList.toggle('filled',notes.some(n=>n.step%16===+el.dataset.step));
+  for(const el of $('beats').children)el.classList.toggle('filled',notes.some(n=>!n.off&&n.step%16===+el.dataset.step));
 }
 for(let i=0;i<16;i++){
   const el=document.createElement('i');el.dataset.step=i;$('beats').append(el);
@@ -580,7 +593,7 @@ $('starter').onclick=()=>{
   setTab('score');controls();start();
 };
 $('run').onclick=()=>{
-  if(!notes.length&&!armed&&!running){
+  if(!notes.some(isOn)&&!armed&&!running){
     if(!$('starter').hidden){$('starter').click();return;}
     setTab('score');message('Tap the dots to place your first notes');
   }
@@ -641,7 +654,7 @@ $('bpm').oninput=()=>{
 };
 $('swing').oninput=()=>swing=+$('swing').value;
 $('save').onclick=async()=>{
-  if(!notes.length)return;
+  if(!notes.some(isOn))return;
   const state={notes:notes.map(n=>({...n})),clips:clips.map(c=>({...c})),bpm,bars,swing,solo};
   const name=project.toLowerCase().replace(/ /g,'-');
   $('save').textContent='rendering…';
@@ -680,7 +693,7 @@ async function loadExample(example,play){
   selected=null;repeat=false;pressed($('repeat'),false);
   drawRecords();examplesList();
   choose(state.selected||clips[0]);setTab('score');
-  if(example.ridge||notes.some(n=>n.ridge!=null&&n.key===selected.key))ridge.open();
+  if(example.ridge||notes.some(n=>!n.off&&n.ridge!=null&&n.key===selected.key))ridge.open();
   try{
     projectReady=Promise.all(clips.map(clip=>prepare(clip,matched)));
     await projectReady;
@@ -744,7 +757,7 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat)hit(c,true,e.timeStamp);
   }else if(e.code==='Space'&&!e.target.matches('button:focus-visible,input:focus-visible')){
     e.preventDefault();e.stopImmediatePropagation();
-    if(!e.repeat){if(running)stop();else if(notes.length)start();else audition();}
+    if(!e.repeat){if(running)stop();else if(notes.some(isOn))start();else audition();}
   }else if(e.key==='Escape'){
     e.stopImmediatePropagation();close();$('open-studio').focus({preventScroll:true});
   }

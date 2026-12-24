@@ -168,7 +168,7 @@
         <div class="ruler">
           <span id="times"></span>
           <button id="prev-hit" aria-label="Previous transient" title="Previous hit">‹</button>
-          <span>hit</span><button id="next-hit" aria-label="Next transient" title="Next hit">›</button>
+          <span class="hit-label" title="Move the clip start to a nearby attack">hit</span><button id="next-hit" aria-label="Next transient" title="Next hit">›</button>
           <span class="spacer"></span>
           <button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button>
         </div>
@@ -178,7 +178,7 @@
           <div><label for="pitch">Pitch</label><output id="tuning"></output><input id="pitch" type="range" min="-12" max="12" step="1"></div>
         </div>
         <div class="edit-actions">
-          <button class="word" id="match" aria-pressed="false" title="Transpose all pitched clips toward G major / E minor">Match keys</button>
+          <button class="word" id="match" aria-pressed="false" title="Transpose all pitched clips toward G major / E minor">Auto pitch</button>
           <button class="word" id="fit" title="Fit the cut to the nearest beat length">Fit beat</button>
           <button class="word" id="repeat" aria-pressed="false">Loop clip</button>
           <button class="word" id="reset">Reset</button>
@@ -198,7 +198,8 @@
           <div id="ridge" hidden>
             <div class="edit-actions">
               <button id="crest">moon</button><button id="saddle">a local minimum</button>
-              <button id="scatter" title="Place a melody along this ridge">trace</button>
+              <button id="retune" title="Apply ridge pitches to existing hits on this row and bar. Keep timing and volume.">repitch</button>
+              <button id="scatter" title="Replace this bar’s rhythm and pitches with the ridge phrase">trace</button>
             </div>
             <div id="melody"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 320 100"><path fill="none" stroke="currentColor" stroke-width="1"/></svg></div>
           </div>
@@ -208,7 +209,10 @@
             <button id="extend">+ bar</button><button id="copy-bar">copy bar</button><button id="delete-bar">− bar</button>
           </div>
         </section>
-        <div id="cut-message" role="status"></div>
+        <div class="studio-hint">
+          <button id="pattern-match" hidden aria-pressed="false" title="Auto pitch all cuts toward G major / E minor, except drums">Auto pitch</button>
+          <div id="cut-message" role="status"></div>
+        </div>
       </section>
       <div id="collection">
         <div id="sleeves" aria-label="Your records"></div>

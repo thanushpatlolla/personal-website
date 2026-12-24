@@ -1176,3 +1176,17 @@ Final preview verification on 2026-12-23
 - Each of the four project JSONs was loaded into a fresh preview and
   exported again. The maximum PCM difference was one 16-bit sample unit.
   Archive copies matched the tested WAVs and scores. No production change.
+
+### Step editing in the sampler preview
+
+- Grid and ridge refer to the same steps. Switching a step off retains its
+  pitch, level and ridge. Recording a new hit over that spot replaces it.
+  Inactive hits stay out of playback and WAVs. Project files keep them in
+  an optional separate array so older readers also leave them silent.
+- To recover pre-fix grid resets, save the project before leaving the old
+  tab, open it in the preview with all records, choose the cut and original
+  ridge, and use repitch for each affected bar. This restores the contour,
+  not custom pitch edits. Trace replaces the rhythm too.
+- Auto pitch is the existing global key estimate. It leaves per-hit
+  offsets and drums alone. Keep original recordings and mix defaults while
+  evaluating sparser cuts. No sampler deploy to production.

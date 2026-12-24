@@ -257,3 +257,20 @@
   #melody{height:96px;}
 }
 .sampling .hill-target[aria-disabled="true"]{pointer-events:none;cursor:default;}
+
+#editor .ruler :is(#prev-hit,.hit-label,#next-hit){color:var(--accent);}
+#editor .hit-label{font-style:italic;}
+/* Show the actual step offset, including edits made in the other view. */
+.studio-hint{display:flex;gap:12px;align-items:baseline;}
+#studio #pattern-match{font-size:13px;white-space:nowrap;padding:3px 0;}
+#pattern-match[aria-pressed=true]{color:var(--accent);}
+#melody button[data-pitch]::before{
+  content:attr(data-pitch);position:absolute;left:50%;top:var(--rise);
+  translate:-50% -23px;font:12px/1 Georgia,serif;
+}
+#roll button[data-off]::before{background:none;border:1px solid;opacity:.55;}
+#roll button[data-pitch]:is(:hover,:focus-visible,.adjusting)::before{
+  content:attr(data-pitch);background:none;opacity:1;outline:none;
+  width:auto;height:auto;translate:none;font:12px/1 Georgia,serif;
+  color:var(--accent);border:none;
+}

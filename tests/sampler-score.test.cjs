@@ -65,3 +65,35 @@ test('invalid clip sources, duplicate keys, missing samples and out-of-range mix
     assert.throws(()=>parseScore(JSON.stringify(value)));
   }
 });
+
+test('switching a hit off and on across views preserves edits even across a save',async()=>{
+  const {toggleStep}=await import('../steps.js');
+  const {examples,build,scoreFile,parseScore}=await setup();
+  const state=build(examples[0]);
+  const selected=state.clips[0],key=selected.key,notes=[];
+  const hit=toggleStep(notes,key,0,3,0);
+  hit.level=.45;
+  hit.pitch=-2;
+  const expected={...hit};
+  toggleStep(notes,key,0);
+  const saved=scoreFile({...state,selected,notes,matched:false});
+  const file=JSON.parse(saved);
+  assert.deepEqual(file.notes,[]);
+  const restored=parseScore(saved);
+  assert.deepEqual(toggleStep(restored.notes,key,0,7,1),expected);
+  assert.equal(restored.notes.length,1);
+  file.notes.push(expected);
+  assert.throws(()=>parseScore(JSON.stringify(file)));
+  delete file.inactive;
+  assert.deepEqual(parseScore(JSON.stringify(file)).notes,[expected]);
+});
+
+test('repitch touches only active pitches in the selected row and bar',async()=>{
+  const {applyRidge}=await import('../steps.js');
+  const hit={key:'J',step:17,level:.37,pitch:0};
+  const other=[{...hit,key:'A'},{...hit,step:1},{...hit,step:18,off:true}];
+  const before=structuredClone(other);
+  applyRidge([hit,...other],'J',1,0,Array(16).fill(2));
+  assert.deepEqual(hit,{key:'J',step:17,level:.37,pitch:2,ridge:0});
+  assert.deepEqual(other,before);
+});

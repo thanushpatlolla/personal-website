@@ -214,7 +214,7 @@ export async function renderLoop({clips,notes,bars,bpm,swing,solo},passes=1){
   const pre=Math.ceil(3/length),offset=Math.round(pre*length*sr)+Math.round(.006*sr);
   const frames=Math.round(length*passes*sr);
   const ctx=new OfflineAudioContext(2,offset+frames,sr),mix=mixer(ctx,bpm);
-  const ordered=[...notes].sort((a,b)=>a.step-b.step);
+  const ordered=notes.filter(n=>!n.off).sort((a,b)=>a.step-b.step);
   for(let i=0;i<passes+pre;i++){
     for(const n of ordered){
       const clip=clips.find(item=>item.key===n.key);
