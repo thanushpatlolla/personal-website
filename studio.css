@@ -299,3 +299,6 @@
 @media(min-height:680px){
   #roll{max-height:calc(var(--row-height) * 10);}
 }
+
+/* A few discoveries should sit together, not span the full record shelf. */
+#studio #sleeves{justify-content:center;}

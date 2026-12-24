@@ -1,10 +1,10 @@
 import {palette,settings} from './palette.js';
 import {toggleStep,applyRidge,isOn} from './steps.js';
 import {scoreFile,parseScore,restoreScore} from './session.js';
-import {ridgeEditor} from './ridge.js';
+import {ridgeEditor} from './ridge.js?v=196';
 import {records,original,previewWindow,clamp,defaults,getSource,unload,slice,prepare,mixer,stepTime,renderLoop} from './instrument.js';
 import {waveEditor} from './waveform.js';
-import {exampleName,loadCountour} from './patterns.js';
+import {exampleName,loadCountour,addCountourParts} from './patterns.js?v=196';
 const $=id=>document.getElementById(id);
 const {photoJourney:journey,recordPlayer:player}=window;
 const {tracks}=player;
@@ -21,9 +21,16 @@ function freeKey(k,list=clips){
   const owner=records.find(r=>r.key===k);
   return !owner||list.some(c=>c.id===owner.id);
 }
-function addDiscoveries(list){
+let countour;
+const found=r=>!r.place||journey.discovered(r.place);
+function addDiscoveries(name,state){
+  if(name===exampleName){
+    addCountourParts(countour,state,found);
+    return;
+  }
+  const list=state.clips;
   for(const r of records){
-    if((r.place&&!journey.discovered(r.place))||list.some(c=>c.id===r.id))continue;
+    if(!found(r)||list.some(c=>c.id===r.id))continue;
     const key=list.some(c=>c.key===r.key)?[...keys].find(k=>freeKey(k,list)):r.key;
     if(key)list.push({...initial(r),key});
   }
@@ -679,10 +686,10 @@ $('project-file').onchange=async e=>{
     if(file.size>512000)throw new Error();
     const state=parseScore(await file.text());
     if(!active||version!==projectVersion)return;
-    if(state.clips.some(c=>!clipFor(c.id))){
+    if(state.clips.some(c=>!found(c))){
       message('Find the remaining records before opening this project.');return;
     }
-    addDiscoveries(state.clips);
+
     const name='Take '+(1+[...sessions.keys()].filter(k=>k.startsWith('Take ')).length);
     stop();message('Opening your project…');
     await restoreScore(state,()=>active&&version===projectVersion);
@@ -732,13 +739,14 @@ async function loadExample(name,play){
   const version=++projectVersion;
   stop();
   sessions.set(project,{clips,bank,notes,bars,bar,bpm,swing,matched,solo,history,selected});
-  project=name;ridge.close();addDiscoveries(state.clips);
+  project=name;ridge.close();addDiscoveries(name,state);
   ({clips,notes,bars,bpm,swing,bank=new Map(),bar=0,matched=false,solo=null,history=[]}=state);
   mix?.tempo(bpm);
   selected=null;repeat=false;pressed($('repeat'),false);
   drawRecords();examplesList();
-  choose(state.selected||clips[0]);setTab(notes.length?'score':'trim');
-  if(notes.some(n=>!n.off&&n.ridge!=null&&n.key===selected.key))ridge.open();
+  const preferred=project===exampleName&&byKey(countour.selected.key);
+  choose(state.selected||preferred||clipFor(player.current)||clips[0]);
+  setTab('score');ridge.open();
   try{
     await Promise.all(clips.map(clip=>prepare(clip,matched)));
     if(version!==projectVersion||!active)return;
@@ -762,7 +770,7 @@ export async function open(){
   if(active)return;
   resume=!$('song').paused;$('song').pause();
   toggleView(true);
-  addDiscoveries(clips);
+  addDiscoveries(project,{clips,notes,history});
   const firstVisit=!sessions.has(exampleName);
   if(firstVisit){
     enable();
@@ -772,7 +780,9 @@ export async function open(){
     try{
       const state=await loadCountour();
       if(!active||version!==projectVersion)return;
-      sessions.set(exampleName,state);
+      countour=state;
+      const {bars,bpm,swing,matched,solo}=state;
+      sessions.set(exampleName,{bars,bpm,swing,matched,solo,clips:[],notes:[]});
     }catch(error){
       if(!active||version!==projectVersion)return;
       catchError(error);
@@ -785,6 +795,7 @@ export async function open(){
   }else{
     drawRecords();examplesList();
     choose(selected||clipFor(player.current)||clips[0]);
+    setTab('score');ridge.open();
     const replay=project===exampleName&&notes.some(isOn);
     if(replay)enable();
     const version=projectVersion;

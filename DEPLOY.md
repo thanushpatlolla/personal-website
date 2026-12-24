@@ -36,10 +36,11 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
-Revision 195 includes the sampler and the revised Countour project as its
+Revision 196 includes the sampler and the revised Countour project as its
 only built-in example. The user approved this release to production.
 Check / for the discovery flow and /?play=countour for the direct sampler.
-The project opens with S selected, 96 bpm and 14% swing.
+The project opens on the ridge at 96 bpm and 14% swing. Direct entry
+starts with Sweet Trip alone. Discover records on / to hear additional parts.
 
 ## Previous release notes
 

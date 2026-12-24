@@ -1231,3 +1231,13 @@ The user approved publishing the sampler with the updated Countour project.
 The current JSON replaces the original mix. A and K levels, A and J filters,
 D and J softening and selected key S changed. Cut times and project order
 are unchanged. Compare exports to this project, not the earlier WAV.
+
+### Revision 196 · discovery-based Countour
+
+The default opens on the ridge. Sweet Trip is the starting record. The six
+landmarks add only their corresponding records, including all secondary
+cuts and hits. The direct sampler URL no longer grants discoveries.
+The two ridge shapes are drawing tools and do not unlock tracks.
+On each reopen, merge newly available parts into the working Countour
+session without replacing edits. Project imports must use discovered songs.
+Test all 64 subsets and recheck the lake → watches path after changes.

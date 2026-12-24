@@ -5,7 +5,7 @@ let instrument,pending=false;
 async function open(){
   pending=true;
   try{
-    instrument ||= await import('./studio-view.js');
+    instrument ||= await import('./studio-view.js?v=196');
     if(pending&&journey.reviewing)await instrument.open();
   }catch(error){
     console.error(error);
@@ -20,10 +20,9 @@ document.addEventListener('discoveryviewchange',()=>{
   }
 });
 $('open-studio').onclick=()=> $('studio').hidden?open():instrument.close();
-// Direct entry for trying the instrument without going on the full walk.
+// Direct entry opens the sampler without awarding any discoveries.
 if(new URLSearchParams(location.search).has('play')){
   const preview=()=>{
-    for(const place of ['peak-photo','lake-song','listener','valley-hint','hill-photo','clock-reward'])journey.open(place);
     $('photo-count').click();
     open();
   };

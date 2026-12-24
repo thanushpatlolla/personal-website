@@ -27,7 +27,7 @@ export function ridgeEditor(onClick,onTrace,onMode,onRetune){
   }
   $('map').onclick=()=>{
     active=!active;
-    set(window.photoJourney.discovered(sites[index].id)?index:1-index);
+    set(index);
   };
   $('saddle').onclick=()=>set(1);
   $('crest').onclick=()=>set(0);
@@ -38,12 +38,14 @@ export function ridgeEditor(onClick,onTrace,onMode,onRetune){
   };
   function show(clip,notes,currentBar,visible){
     dot.remove();last=null;bar=currentBar;
-    const allowed=sites.map(s=>s.target&&window.photoJourney.discovered(s.id));
+    // Both silhouettes are visible terrain. They never grant their records.
+    const allowed=sites.map(s=>s.points.length>1);
     $('map').hidden=!allowed.some(Boolean);
     if(!visible||$('map').hidden)active=false;
     $('map').textContent=active?'grid ↙':'ridge ↗';
     $('ridge').hidden=!active;$('roll').hidden=active;
     if(!active)return false;
+    if(!allowed[index])index=1-index;
     const id=clip.key+'/'+bar;
     if(previous!==id){
       const n=notes.find(n=>n.key===clip.key&&Math.floor(n.step/16)===bar&&!n.off&&n.ridge!=null);

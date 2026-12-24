@@ -159,3 +159,40 @@ test('soften is neutral at zero and rolls off level and treble while easing atta
     last=next;
   }
 });
+
+test('every discovery subset gets exactly its Countour keys and hits',async()=>{
+  const {build,records}=await setup();
+  const {addCountourParts}=await import('../patterns.js');
+  const score=build(),sites=records.filter(r=>r.place);
+  for(let mask=0;mask<64;mask++){
+    const discovered=new Set(sites.filter((r,i)=>mask&(1<<i)).map(r=>r.place));
+    const found=c=>!c.place||discovered.has(c.place);
+    const state={clips:[],notes:[]};
+    addCountourParts(score,state,found);
+    const keys=new Set(score.clips.filter(found).map(c=>c.key));
+    assert.deepEqual(state.clips,score.clips.filter(found));
+    assert.deepEqual(state.notes,score.notes.filter(n=>keys.has(n.key)));
+    assert.ok(state.clips.some(c=>c.id==='sweet'));
+  }
+});
+
+test('adding a record preserves edits, remaps occupied extra keys and keeps undo safe',async()=>{
+  const {build}=await setup();
+  const {addCountourParts}=await import('../patterns.js');
+  const score=build(),state={clips:[],notes:[],history:[]};
+  addCountourParts(score,state,c=>c.id==='sweet');
+  state.clips.push({...state.clips[0],key:'G',extra:true});
+  state.history.push({notes:state.notes.map(n=>({...n}))});
+  state.notes[0].pitch=9;
+  state.clips[0].volume=.2;
+  for(let i=0;i<2;i++)addCountourParts(score,state,c=>['sweet','weird'].includes(c.id));
+  const extra=state.clips.find(c=>c.id==='weird'&&c.extra);
+  assert.notEqual(extra.key,'G');
+  assert.equal(state.clips.length,4);
+  assert.equal(state.clips[0].volume,.2);
+  assert.equal(state.notes[0].pitch,9);
+  assert.equal(state.notes.length,9);
+  assert.equal(state.history[0].notes.filter(n=>n.key===extra.key).length,6);
+  assert.equal(state.notes.filter(n=>n.key==='G').length,0);
+  assert.notEqual(score.clips[0].volume,.2);
+});

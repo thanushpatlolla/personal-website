@@ -26,3 +26,28 @@ export async function loadCountour(){
   if(!score.ok||!cuts.ok)throw new Error('Could not load Countour');
   return countourState(await score.text(),await cuts.arrayBuffer());
 }
+
+// Copy whole record groups (including secondary keys) only when first found.
+// Never rebuild a part the player has already edited, muted, or removed.
+export function addCountourParts(score,state,found){
+  const used=new Set(state.clips.map(c=>c.key));
+  const known=new Set(state.clips.map(c=>c.id));
+  const added=new Map();
+  const reserved=new Set(score.clips.map(c=>c.key));
+  for(const clip of score.clips){
+    if(known.has(clip.id)||!found(clip))continue;
+    // An earlier duplicate may already use an extra key such as G or H.
+    const key=used.has(clip.key)
+      ? [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(k=>!used.has(k)&&!reserved.has(k))
+      : clip.key;
+    if(!key)continue;
+    used.add(key);
+    added.set(clip.key,key);
+    state.clips.push({...clip,key});
+  }
+  if(!added.size)return;
+  const parts=score.notes.filter(n=>added.has(n.key)).map(n=>({...n,key:added.get(n.key)}));
+  state.notes.push(...parts);
+  // Undoing a previous grid edit must not also erase a later discovery.
+  for(const snapshot of state.history||[])snapshot.notes.push(...parts.map(n=>({...n})));
+}
