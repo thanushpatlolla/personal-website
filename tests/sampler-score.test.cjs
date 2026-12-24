@@ -12,14 +12,14 @@ async function setup(){
   return {records,defaults,scoreFile,parseScore,build,stepTime};
 }
 
-test('Countour reopens with its revised mix, selected bass, swing and edited steps',async()=>{
+test('Countour reopens with its revised mix, selected Avalanches clip, swing and edited steps',async()=>{
   const {build,parseScore,scoreFile}=await setup();
   const original=build();
   assert.equal(original.matched,true);
   assert.equal(original.bars,1);
   assert.equal(original.bpm,96);
   assert.equal(original.swing,.14);
-  assert.equal(original.selected.key,'S');
+  assert.equal(original.selected.key,'F');
   const byKey=key=>original.clips.find(c=>c.key===key);
   assert.deepEqual([byKey('A').volume,byKey('A').lowpass,byKey('A').highpass],[.95,9800,130]);
   assert.equal(byKey('D').pitch,6);
@@ -27,13 +27,18 @@ test('Countour reopens with its revised mix, selected bass, swing and edited ste
   assert.deepEqual([byKey('J').lowpass,byKey('J').highpass,byKey('J').soften],[6200,335,.06]);
   assert.equal(byKey('K').volume,.8);
   assert.deepEqual(['S','H','L'].map(k=>byKey(k).volume),[.9,1,.55]);
-  assert.equal(original.notes.length,22);
+  const f=byKey('F');
+  assert.deepEqual([f.id,f.volume,f.highpass,f.lowpass],['avalanches',1.45,250,8050]);
+  assert.equal(original.notes.filter(n=>!n.off).length,22);
+  const steps=off=>original.notes.filter(n=>n.key==='F'&&!!n.off===off).map(n=>n.step).sort((a,b)=>a-b);
+  assert.deepEqual(steps(false),[0,6,10,12]);
+  assert.deepEqual(steps(true),[9,11,13,15]);
   assert.equal(original.clips.length,10);
   assert.equal(original.notes.find(n=>n.key==='J'&&n.step===0).pitch,-3);
   const saved=scoreFile(original);
   const restored=parseScore(saved);
   assert.deepEqual(restored.notes,original.notes);
-  assert.deepEqual(restored.full.map(c=>c.key),['L','S','D','K','H','Q']);
+  assert.deepEqual(restored.full.map(c=>c.key),['L','D','S','H','K','Q']);
   for(const c of restored.full)c.raw=true;
   assert.equal(scoreFile(restored),saved);
 });
