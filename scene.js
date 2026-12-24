@@ -8,6 +8,21 @@
   const listener=document.querySelector('#listener');
   let readingBox,readingHover=false,readingPinned=false,readingProgress=0,clarity=0;
   const readingDepth=46; // CSS pixels, near the mean descent of the melted type.
+  // The document owns selection and copying. Align its native line boxes
+  // with the settled reader, then undo that translation for texture coordinates.
+  let readerOffset=0,hasSelection=false,selectionDirty=false;
+  function alignReader(offset){
+    if(readerOffset===offset)return;
+    readerOffset=offset;
+    intro.style.setProperty('--reader-offset',offset+'px');
+  }
+  function selectedRange(){
+    const s=window.getSelection();
+    if(!s?.rangeCount||s.isCollapsed)return null;
+    const range=s.getRangeAt(0);
+    return range.intersectsNode(intro)?range:null;
+  }
+  for(const link of intro.querySelectorAll('.reading a'))link.draggable=false;
   const note = document.querySelector('#time-note');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   // Load clear, then immediately melt; reduced-motion preference stays still.
@@ -103,7 +118,7 @@
       windHint.removeAttribute('transform');windHint.querySelector('path').setAttribute('d',d);
     }
     const onLink=p&&readingHover&&paintedLink(p.x,p.y,m);
-    document.body.style.cursor=onClock?'grab':onTime||onLink?'pointer':'';
+    document.body.style.cursor=onClock?'grab':onTime||onLink?'pointer':readingHover?'text':'';
   }
   function overCopy(event){
     if(document.body.classList.contains('sampling')||!ready||!readingBox||event.target.closest('.hill-ui,.music,#still,#clock'))return false;
@@ -233,6 +248,8 @@
   }
   function upload(t,c){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);}
   function paintText() {
+    const selection=selectedRange();
+    const colors=selection&&getComputedStyle(root);
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
     let n;
     while((n=walker.nextNode())){
@@ -243,15 +260,38 @@
       const range=document.createRange();let line='',left=0,top=0,height=0;
       ctx.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       ctx.fillStyle=style.color;ctx.textBaseline='alphabetic';
-      const flush=()=>{if(line)ctx.fillText(line,left,top+height*.79);line='';};
+      const inReader=intro.contains(n),offset=scrollY-(inReader?readerOffset:0);
+      // Restrict each highlight to actual glyph runs. A range spanning a
+      // block includes its whole bounding box, even the empty margins.
+      let highlight;
+      if(selection&&inReader&&selection.intersectsNode(n)){
+        range.setStart(n,selection.startContainer===n?selection.startOffset:0);
+        range.setEnd(n,selection.endContainer===n?selection.endOffset:n.length);
+        highlight=new Path2D();
+        for(const r of range.getClientRects()){
+          if(r.width)highlight.rect(r.left,r.top+offset-1,r.width,r.height+2);
+        }
+      }
+      const lines=[];
+      const flush=()=>{if(line)lines.push([line,left,top+height*.79]);line='';};
       for(let i=0;i<n.length;i++){
         range.setStart(n,i);range.setEnd(n,i+1);const r=range.getBoundingClientRect();
         if(!r.width&&!r.height)continue;
-        const y=r.top+scrollY;
+        const y=r.top+offset;
         if(line&&Math.abs(y-top)>2)flush();
         if(!line){left=r.left;top=y;height=r.height;}line+=n.textContent[i];
       }
       flush();
+      for(const args of lines)ctx.fillText(...args);
+      if(highlight){
+        ctx.save();
+        ctx.fillStyle=colors.getPropertyValue('--selection-paper');
+        ctx.fill(highlight);
+        ctx.clip(highlight);
+        ctx.fillStyle=colors.getPropertyValue('--selection-ink');
+        for(const args of lines)ctx.fillText(...args);
+        ctx.restore();
+      }
     }
   }
   function paintTerrain(){
@@ -285,7 +325,7 @@
       ctx.drawImage(album,cover.left,cover.top+scrollY,cover.width,cover.height);ctx.restore();
     }
     paintText();
-    for(const {svg,img} of icons){const b=svg.getBoundingClientRect();ctx.drawImage(img,b.left,b.top+scrollY,b.width,b.height);}
+    for(const {svg,img} of icons){const b=svg.getBoundingClientRect();ctx.drawImage(img,b.left,b.top+scrollY-readerOffset,b.width,b.height);}
     const focus=document.activeElement;
     paintedFocus=focus&&!(W<=760&&focus.closest('#still,.music'))&&!focus.closest('.melt-ui,.hill-ui')&&focus.matches('a:focus-visible,#still:focus-visible,.music button:focus-visible');
     if(paintedFocus){
@@ -293,7 +333,7 @@
       if(focus===still){
         ctx.beginPath();ctx.moveTo(b.left+12,b.bottom+scrollY-3);
         ctx.lineTo(b.right,b.bottom+scrollY-3);ctx.stroke();
-      }else ctx.strokeRect(b.left-4,b.top+scrollY-3,b.width+8,b.height+6);
+      }else ctx.strokeRect(b.left-4,b.top+scrollY-(intro.contains(focus)?readerOffset:0)-3,b.width+8,b.height+6);
     }
     upload(textTexture,scene);
   }
@@ -343,6 +383,7 @@
     surface.style.height='0px';
     hint.style.height='0px';
     for(const layer of document.querySelectorAll('.hill-layer,.clock-clue'))layer.style.height='0px';
+    alignReader(0);
     W=innerWidth;
     if(W<=760)document.body.style.minHeight=Math.max(innerHeight,Math.ceil((intro.getBoundingClientRect().bottom+scrollY+115)/.549))+'px';
     else document.body.style.minHeight='';
@@ -807,9 +848,11 @@
   function render(melt){
     root.style.setProperty('--melt',melt.toFixed(3));
     if(!ready||!clockBox)return;
+    alignReader(readingDepth*melt);
     if(pendingCopy){
       pendingCopy=false;
-      if(W>760||document.activeElement?.closest('.intro')||paintedFocus)captureScene();
+      if(selectionDirty||W>760||document.activeElement?.closest('.intro')||paintedFocus)captureScene();
+      selectionDirty=false;
     }
     const started=performance.now();centerCache=null;
     const dirty=geometryDirty||melt!==lastGeometryMelt;
@@ -860,7 +903,7 @@
         nightfall+=(targetNight-nightfall)*(1-Math.exp(-dt*9));
         geometryDirty=true;
       }
-      const reading=readingHover||readingPinned||(intro.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'));
+      const reading=readingHover||readingPinned||hasSelection||(intro.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'));
       const next=Math.max(0,Math.min(1,readingProgress+dt*(reading?1/1.6:-1/2)));
       if(next!==readingProgress){
         readingProgress=next;
@@ -986,11 +1029,12 @@
   function paintedHit(el,x,y,m,padX=0,padY=0){
     const b=el.getBoundingClientRect();
     if(!b.width||!b.height)return false;
+    const offset=intro.contains(el)?readerOffset:0;
     if(clarity===1&&intro.contains(el)){
-      const localY=y-scrollY-readingDepth*m;
+      const localY=y-scrollY;
       return x>=b.left-padX&&x<=b.right+padX&&localY>=b.top-padY&&localY<=b.bottom+padY;
     }
-    const shape=boundary((u,v)=>flow(u,v,m,'text'),b.left-padX,b.top+scrollY-padY,b.right+padX,b.bottom+scrollY+padY);
+    const shape=boundary((u,v)=>flow(u,v,m,'text'),b.left-padX,b.top+scrollY-offset-padY,b.right+padX,b.bottom+scrollY-offset+padY);
     return contains(shape,x,y);
   }
   function paintedLink(x,y,m){
@@ -1000,6 +1044,9 @@
   }
   document.addEventListener('click',event=>{
     if(!ready||event.detail===0)return;
+    if(selectedRange()&&overCopy(event)){
+      event.preventDefault();event.stopPropagation();return;
+    }
     readingPinned=overCopy(event);
     if(event.target.closest('.melt-ui,.hill-ui')||(W<=760&&event.target.closest('#still,.music')))return;
     if(document.body.classList.contains('sampling'))return;
@@ -1132,6 +1179,12 @@
     // Paused scenes may have no animation frame scheduled.
     requestAnimationFrame(()=>{if(pendingCopy)render(currentMelt());});
   }
+  document.addEventListener('selectionchange',()=>{
+    const selected=!!selectedRange();
+    if(!selected&&!hasSelection)return;
+    hasSelection=selected;selectionDirty=true;
+    refreshCopy();
+  });
   document.addEventListener('musicchange',refreshCopy);
   document.addEventListener('samplerview',()=>{
     readingHover=false;readingPinned=false;
@@ -1142,6 +1195,7 @@
   });
   surface.addEventListener('webglcontextlost',event=>{
     event.preventDefault();cancelAnimationFrame(frame);ready=false;
+    alignReader(0);
     document.body.classList.remove('liquid-ready');
     listener.hidden=true;
     document.querySelector('.clock-area').hidden=true;still.hidden=true;

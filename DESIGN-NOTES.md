@@ -1249,3 +1249,14 @@ open the sampler from the counter immediately, even with no pins yet.
 Revision 198 shows “find more!” as plain text when opening the counter
 with only Sweet Trip. The sampler button appears at 2 / 7. Direct sampler
 links still work and retain the Done control.
+
+### Revision 201 · selectable intro (preview)
+
+The intro still renders through the original text mesh. The native line
+boxes follow the reader's 46px × melt baseline for selection and copying.
+Subtract that same offset before painting text, icons, focus outlines and
+testing distorted link positions. The highlight shares its CSS colors with
+the fallback HTML. Avoid a second visible text layer.
+Verify a drag across wrapped bio text, a partial project link, a normal
+click, selection clearing, and winding at day and night. A physical phone
+long-press is unverified. The sampler and clock deformation are unchanged.
