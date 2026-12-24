@@ -22,6 +22,7 @@ test('Countour reopens with its revised mix, selected bass, swing and edited ste
   assert.equal(original.selected.key,'S');
   const byKey=key=>original.clips.find(c=>c.key===key);
   assert.deepEqual([byKey('A').volume,byKey('A').lowpass,byKey('A').highpass],[.95,9800,130]);
+  assert.equal(byKey('D').pitch,6);
   assert.equal(byKey('D').soften,.34);
   assert.deepEqual([byKey('J').lowpass,byKey('J').highpass,byKey('J').soften],[6200,335,.06]);
   assert.equal(byKey('K').volume,.8);
