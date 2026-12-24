@@ -30,7 +30,47 @@
         "url": "https://thanushpatlolla.com/",
         "name": "Thanush Patlolla",
         "dateCreated": "2026-08-03T11:23:41-07:00",
-        "dateModified": "2026-12-22",
+        "dateModified": "2026-12-24",
+        "description": "Thanush Patlolla built this interactive mountain landscape. Turn the clock to change the light and explore the landscape to find photographs and seven songs. The sampler lets you make loops from the songs you find.",
+        "creator": {"@id": "https://thanushpatlolla.com/#thanush-patlolla"},
+        "mentions": {
+          "@type": "BlogPosting",
+          "headline": "Chasing Speed of Light on Nvidia B40",
+          "url": "https://www.sailresearch.com/blog/b40-gemma-prefill",
+          "author": {"@id": "https://thanushpatlolla.com/#thanush-patlolla"},
+          "description": "Optimizing Gemma 4 31B prefill on the NVIDIA RTX Pro 6000 Blackwell at Sail Research."
+        },
+        "image": [
+          {"@type": "ImageObject", "contentUrl": "https://thanushpatlolla.com/assets/mountains.jpg", "description": "Layers of mountain ridges beneath a pink and blue sky"},
+          {"@type": "ImageObject", "contentUrl": "https://thanushpatlolla.com/assets/lake-time.jpg", "description": "Vintage computers, game consoles and controllers scattered across a room"},
+          {"@type": "ImageObject", "contentUrl": "https://thanushpatlolla.com/assets/hill-memory.jpg", "description": "Hikers following a trail through a green mountain valley"},
+          {"@type": "ImageObject", "contentUrl": "https://thanushpatlolla.com/assets/peak-memory.jpg", "description": "The moon above a rocky summit with backpacks and weathered timbers"},
+          {"@type": "ImageObject", "contentUrl": "https://thanushpatlolla.com/assets/two-watches.webp", "description": "Two silver wristwatches among pink wildflowers on the rocks"},
+          {"@type": "ImageObject", "contentUrl": "https://thanushpatlolla.com/assets/guitar-pedal.webp", "description": "A guitar pedal circuit on a breadboard in a rehearsal room"}
+        ],
+        "hasPart": [
+          {
+            "@type": "WebApplication",
+            "name": "Landscape sampler",
+            "applicationCategory": "MultimediaApplication",
+            "creator": {"@id": "https://thanushpatlolla.com/#thanush-patlolla"},
+            "description": "A browser sampler for cutting and sequencing loops from records discovered in the landscape."
+          },
+          {
+            "@type": "MusicPlaylist",
+            "name": "Records in the landscape",
+            "numTracks": 7,
+            "track": [
+              {"@type": "MusicRecording", "name": "To All the Dancers of the World, a Round Form of Fantasy", "byArtist": [{"@type": "MusicGroup", "name": "Sweet Trip"}]},
+              {"@type": "MusicRecording", "name": "Can’t Get Over Losing You", "byArtist": [{"@type": "MusicGroup", "name": "The Avalanches"}, {"@type": "Person", "name": "Portraits Of Tracy"}]},
+              {"@type": "MusicRecording", "name": "Movement 7", "byArtist": [{"@type": "Person", "name": "Floating Points"}, {"@type": "Person", "name": "Pharoah Sanders"}, {"@type": "MusicGroup", "name": "London Symphony Orchestra"}]},
+              {"@type": "MusicRecording", "name": "Nardis", "byArtist": [{"@type": "MusicGroup", "name": "Bill Evans Trio"}]},
+              {"@type": "MusicRecording", "name": "Mysterons", "byArtist": [{"@type": "MusicGroup", "name": "Portishead"}]},
+              {"@type": "MusicRecording", "name": "Weird Fishes / Arpeggi", "byArtist": [{"@type": "MusicGroup", "name": "Radiohead"}]},
+              {"@type": "MusicRecording", "name": "One More Time", "byArtist": [{"@type": "MusicGroup", "name": "Daft Punk"}]}
+            ]
+          }
+        ],
         "mainEntity": {
           "@type": "Person",
           "@id": "https://thanushpatlolla.com/#thanush-patlolla",
@@ -50,11 +90,17 @@
             "https://github.com/thanushpatlolla"
           ],
           "knowsAbout": [
-            "Deep learning", "Robotics", "Physics", "Cognition"
+            "Deep learning", "Efficient inference", "Robotics", "Physics", "Cognition"
           ]
         }
       }
     </script>
+    <noscript><style>
+      .music {position:static;margin:24px 0 40px calc(var(--side) + 96px);width:330px}
+      @media(max-width:760px){.music {margin-left:var(--side)}}
+      #music-toggle {display:none}
+      .intro {margin-top:0}
+    </style></noscript>
     <title>Thanush Patlolla</title>
   </head>
   <body>
@@ -91,6 +137,7 @@
         </nav>
         <section class="reading projects" aria-labelledby="projects-heading">
           <h2 id="projects-heading">Projects</h2>
+          <noscript><p>At Sail Research I worked on speeding up prefill for Gemma 4 31B on the NVIDIA RTX Pro 6000 Blackwell.</p></noscript>
           <a href="https://www.sailresearch.com/blog/b40-gemma-prefill" target="_blank" rel="noopener noreferrer">Chasing Speed of Light on Nvidia B40 <span aria-hidden="true">↗</span></a>
         </section>
         <aside class="reading" aria-labelledby="reading-heading">
@@ -99,6 +146,34 @@
           <a href="https://hardwarelottery.github.io/" target="_blank" rel="noopener noreferrer">The Hardware Lottery <span aria-hidden="true">↗</span></a>
           <a href="https://asteriskmag.com/issues/15/after-work-we-ll-have-each-other" target="_blank" rel="noopener noreferrer">After Work, We’ll Have Each Other <span aria-hidden="true">↗</span></a>
         </aside>
+        <noscript>
+          <section class="reading">
+            <h2>About the landscape</h2>
+            <p>I'm Thanush Patlolla. I study EECS and physics at MIT. I built this landscape around seven songs and a handful of photographs. Turning the clock changes the light, and a sampler lets you make loops from the songs you find.</p>
+            <p>Enable JavaScript to play, or browse the records and photographs here.</p>
+            <details>
+              <summary>Records</summary>
+              <ul>
+                <li>To All the Dancers of the World, a Round Form of Fantasy — Sweet Trip</li>
+                <li>Can’t Get Over Losing You — The Avalanches feat. Portraits Of Tracy</li>
+                <li>Movement 7 — Floating Points, Pharoah Sanders &amp; London Symphony Orchestra</li>
+                <li>Nardis — Bill Evans Trio</li>
+                <li>Mysterons — Portishead</li>
+                <li>Weird Fishes / Arpeggi — Radiohead</li>
+                <li>One More Time — Daft Punk</li>
+              </ul>
+            </details>
+            <details>
+              <summary>Photographs</summary>
+              <a href="/assets/mountains.jpg">Layers of mountain ridges beneath a pink and blue sky</a>
+              <a href="/assets/lake-time.jpg">Vintage computers, game consoles and controllers scattered across a room</a>
+              <a href="/assets/hill-memory.jpg">Hikers following a trail through a green mountain valley</a>
+              <a href="/assets/peak-memory.jpg">The moon above a rocky summit with backpacks and weathered timbers</a>
+              <a href="/assets/two-watches.webp">Two silver wristwatches among pink wildflowers on the rocks</a>
+              <a href="/assets/guitar-pedal.webp">A guitar pedal circuit on a breadboard in a rehearsal room</a>
+            </details>
+          </section>
+        </noscript>
       </section>
       <div class="clock-area" hidden>
         <button id="clock" aria-label="Drag clockwise to melt, counterclockwise to clear. Keep turning to change the light. Use right and left arrows or hold Space to rewind." >
