@@ -29,10 +29,11 @@ test('idle is transparent, dragging follows the hand, holding stops and letting 
   const {run,send}=setup();
   const idle=run(1000);
   assert.deepEqual(idle.l,idle.x);
-  send('move',-.05);
+  send('move',-.5);run(300);
+  send('move',-.1);
   const back=run(35).l;
   assert.ok(back.at(-1)<back[600]-.025);
-  send('move',.04);
+  send('move',.08);
   const forward=run(35).l;
   assert.ok(forward.at(-1)>forward[600]+.01);
   assert.ok(Math.abs(run(300).l.at(-1))<1e-4);
@@ -44,7 +45,7 @@ test('idle is transparent, dragging follows the hand, holding stops and letting 
 test('a reverse flick coasts, slows down, and returns to the underlying beat',()=>{
   const {run,send}=setup(44100);
   run(3600);
-  send('move',-.08);send('release');
+  send('move',-.16);send('release');
   const fly=run(350).l;
   const first=fly[500]-fly[4500],last=fly[11000]-fly[15000];
   assert.ok(first>last&&last>0);
@@ -56,8 +57,8 @@ test('a reverse flick coasts, slows down, and returns to the underlying beat',()
 test('crossing live wraps by one loop, cancel skips inertia and reset prevents stale playback',()=>{
   const {run,send}=setup();
   run(13000);
-  send('move',.05);
-  const wrap=run(35).l.at(-1);
+  send('move',.5);
+  const wrap=run(24).l.at(-1);
   assert.ok(wrap>10.5&&wrap<10.6);
   send('move',-.1);run(15);send('cancel');run(10);
   const live=run(10);
@@ -75,4 +76,33 @@ test('a last-moment forward stroke cancels a backward fling',()=>{
   send('move',.05);send('release');run(10);
   const live=run(20);
   assert.deepEqual(live.l,live.x);
+});
+
+test('light drags slow the motor progressively and need half a turn to hold still',()=>{
+  const {run,send}=setup();
+  run(2000);
+  for(const [turns,expected] of [[-.05,.972],[-.2,.5],[-.25,0]]){
+    send('move',turns);run(300);
+    const out=run(100).l;
+    const speed=(out.at(-1)-out[0])/.1;
+    assert.ok(Math.abs(speed-expected)<.002,`speed ${speed} expected ${expected}`);
+  }
+});
+
+test('a small nudge does not trigger a spinback on release',()=>{
+  const {run,send}=setup();
+  run(1200);
+  send('move',-.025);send('release');run(20);
+  const live=run(50);
+  assert.deepEqual(live.l,live.x);
+});
+
+test('a gentle turn stays close to the live playhead in either direction',()=>{
+  for(const direction of [-1,1]){
+    const {run,send}=setup();
+    run(3000);
+    send('move',direction*.05);
+    const {l,x}=run(100);
+    assert.ok(l.every((v,i)=>Math.abs(v-x[i])<.01));
+  }
 });

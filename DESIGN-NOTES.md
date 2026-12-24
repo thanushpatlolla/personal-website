@@ -1261,9 +1261,10 @@ Verify a drag across wrapped bio text, a partial project link, a normal
 click, selection clearing, and winding at day and night. A physical phone
 long-press is unverified. The sampler and clock deformation are unchanged.
 
-### Sampler clock scratching (preview 202)
+### Sampler clock scratching (preview 203)
 The sampler routes the final stereo mix through turntable.js on browsers with
-AudioWorklet. Angular travel moves the playback head by 1.8 seconds per turn.
+AudioWorklet. The motor eases to half speed at a quarter turn and stops at half a turn.
+At full grip, one revolution moves through 0.9 seconds of the mix.
 A backwards flick coasts. Releasing blends back to the running beat. Tap still
 plays the discovered clock sound. Stop clears the history and close disposes
 the processor. This is a live monitor effect only. The recording grid, project

@@ -85,7 +85,7 @@ async function connectDeck(output){
     console.warn('Clock scratching unavailable',error);
   }
   try{
-    registration ||= audio.audioWorklet.addModule('./turntable.js?v=202');
+    registration ||= audio.audioWorklet.addModule('./turntable.js?v=203');
     await registration;
     if(mix!==owner)return;
     deck=new AudioWorkletNode(audio,'landscape-turntable',{outputChannelCount:[2]});

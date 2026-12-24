@@ -7,6 +7,7 @@ class Turntable extends AudioWorkletProcessor {
     this.tape=[new Float32Array(this.size),new Float32Array(this.size)];
     this.follow=1/(sampleRate*.022);
     this.smooth=1-Math.exp(-1/(sampleRate*.005));
+    this.flickDecay=Math.exp(-1/(sampleRate*.035));
     this.fade=1/(sampleRate*.008);
     this.control({type:'reset'});
     this.port.onmessage=({data})=>this.control(data);
@@ -20,24 +21,33 @@ class Turntable extends AudioWorkletProcessor {
       this.held=false;
     }else if(type==='move'){
       if(!this.held){
-        // A few milliseconds of clearance for interpolation at the live edge.
-        if(!this.wet)this.read=Math.max(0,this.write-sampleRate*.012);
+        // Start at playing speed. Re-grabbing a spinback catches the disc.
+        this.travel=this.wet ? .5 : 0;
+        this.flick=0;
+        if(!this.wet){
+          this.read=Math.max(0,this.write-3);
+          this.velocity=1;
+        }
         this.target=this.read;
         this.period=period*sampleRate;
         this.held=true;
         this.coast=0;
       }
-      // A 33 1/3 rpm disc carries 1.8 seconds per turn. Bound pending travel
-      // so a fast fling can reverse immediately on the next stroke.
+      // Ease from free running to hand control over half a revolution.
+      // Count travel in either direction, so scratching back doesn't let go.
+      this.travel=Math.min(.5,this.travel+Math.abs(turns));
+      const t=2*this.travel;
+      this.grip=t*t*(3-2*t);
+      const seconds=turns*.9;
       if(turns)this.backward=turns<0;
-      const ahead=this.target-this.read+turns*1.8*sampleRate;
+      this.flick+=seconds/.035;
+      const ahead=this.target-this.read+seconds*this.grip*sampleRate;
       this.target=this.read+Math.max(-.14*sampleRate,Math.min(.14*sampleRate,ahead));
     }else if(this.held){
       this.held=false;
       // Catch short flicks even when move and release arrive in one quantum.
-      const speed=Math.min(this.velocity,(this.target-this.read)*this.follow);
-      if(type==='release'&&this.backward&&speed<-.85){
-        this.velocity=Math.max(-5,speed);
+      if(type==='release'&&this.backward&&this.flick<-1.5){
+        this.velocity=Math.max(-5,this.flick);
         this.coast=Math.round(sampleRate*(.12-.075*this.velocity));
         this.brake=this.velocity/this.coast;
       }
@@ -59,7 +69,10 @@ class Turntable extends AudioWorkletProcessor {
         continue;
       }
       if(this.held){
-        const goal=Math.max(-5,Math.min(5,(this.target-this.read)*this.follow));
+        const motor=1-this.grip;
+        const goal=Math.max(-5,Math.min(5,motor+(this.target-this.read)*this.follow));
+        this.target+=motor;
+        this.flick*=this.flickDecay;
         this.velocity+=(goal-this.velocity)*this.smooth;
       }else if(this.coast>0){
         this.velocity-=this.brake;
@@ -72,7 +85,11 @@ class Turntable extends AudioWorkletProcessor {
       const end=this.write-1, span=end-first;
       if(span>0){
         this.read+=this.velocity;
-        if(this.read<first||this.read>=end){
+        // A small clockwise nudge at live speed must not jump to an older bar.
+        if(this.grip<.5&&this.read>=end){
+          this.target-=this.read-end+1;
+          this.read=end-1;
+        }else if(this.read<first||this.read>=end){
           const loop=this.period>0&&this.period<=span?this.period:Math.min(span,sampleRate*.45);
           const jump=this.read<first?Math.ceil((first-this.read)/loop)*loop
             :-(1+Math.floor((this.read-end)/loop))*loop;

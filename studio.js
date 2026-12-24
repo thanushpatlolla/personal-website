@@ -5,7 +5,7 @@ let instrument,pending=false;
 async function open(){
   pending=true;
   try{
-    instrument ||= await import('./studio-view.js?v=202');
+    instrument ||= await import('./studio-view.js?v=203');
     if(pending&&journey.reviewing)await instrument.open();
   }catch(error){
     console.error(error);
