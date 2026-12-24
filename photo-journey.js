@@ -9,6 +9,14 @@
   const canOpen=id=>id!=='clock-reward'||discovered.has('lake-song');
   const counter=document.querySelector('#photo-count');
   const count=counter.querySelector('span');
+  // Sweet Trip is already on the player. It has no landmark to unlock.
+  function updateCount(){
+    const found=1+discovered.size,total=1+places.length;
+    count.textContent=found+' / '+total;
+    counter.setAttribute('aria-label','Show records, '+found+' of '+total+' found');
+    counter.hidden=false;
+  }
+  updateCount();
   const pins=new Map();
   let reviewing=false,playing=null;
   function review(value){
@@ -63,7 +71,7 @@
         pin.dataset.track=tracks[id];
         pin.classList.toggle('playing',tracks[id]===playing);
         const n=document.createElement('small');
-        n.textContent=String([...discovered].indexOf(id)+1).padStart(2,'0');
+        n.textContent=String([...discovered].indexOf(id)+2).padStart(2,'0');
         pin.append(n,caption);
         pin.addEventListener('click',()=>{
           review(false);
@@ -82,9 +90,7 @@
       if(!canOpen(id))return false;
       if(places.includes(id)&&!discovered.has(id)){
         discovered.add(id);
-        counter.hidden=false;
-        count.textContent=discovered.size+' / '+places.length;
-        counter.setAttribute('aria-label','Show discoveries, '+discovered.size+' of '+places.length+' found');
+        updateCount();
         document.dispatchEvent(new Event('discoverychange'));
       }
       return true;

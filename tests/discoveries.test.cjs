@@ -22,13 +22,15 @@ function journey() {
 test('each landmark counts once, including loss landscape and Snoopy', () => {
   const { open, count, counter } = journey();
   assert.equal(open('clock-reward'), false);
-  assert.equal(counter.hidden, true);
+  assert.equal(counter.hidden, false);
+  assert.equal(count.textContent, '1 / 7');
+  assert.equal(counter['aria-label'], 'Show records, 1 of 7 found');
   const places = ['valley-hint', 'listener', 'hill-photo', 'lake-song', 'clock-reward', 'peak-photo'];
   places.forEach((id, i) => {
     assert.equal(open(id), true);
     open(id);
     assert.equal(counter.hidden, false);
-    assert.equal(count.textContent, (i+1)+' / 6');
+    assert.equal(count.textContent, (i+2)+' / 7');
   });
 });
 
@@ -50,7 +52,7 @@ test('review highlights only discoveries, never an unlocked but unseen clock', (
   toggle();
   document.dispatchEvent(new Event('click'));
   assert.equal(showing('lake-song'), false);
-  assert.equal(count.textContent, '1 / 6');
+  assert.equal(count.textContent, '2 / 7');
 });
 
 test('the lake unlocks the clock once and later taps reopen the photo without winding', () => {
@@ -89,7 +91,7 @@ test('the lake unlocks the clock once and later taps reopen the photo without wi
   fire('clocktap');
   assert.equal(card.hidden, false);
   assert.equal(plays, 2);
-  assert.equal(count.textContent, '2 / 6');
+  assert.equal(count.textContent, '3 / 7');
 });
 
 test('a preview starts on hover or focus and only after the clock is unlocked', () => {

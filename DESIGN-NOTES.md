@@ -1241,3 +1241,7 @@ The two ridge shapes are drawing tools and do not unlock tracks.
 On each reopen, merge newly available parts into the working Countour
 session without replacing edits. Project imports must use discovered songs.
 Test all 64 subsets and recheck the lake → watches path after changes.
+
+Revision 197 counts available records, starting with Sweet Trip at 1 / 7.
+The six landmarks are numbered 02–07 in discovery order. Visitors can now
+open the sampler from the counter immediately, even with no pins yet.
