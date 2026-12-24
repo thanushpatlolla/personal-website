@@ -29,10 +29,10 @@ test('Countour reopens with its revised mix, selected Avalanches clip, swing and
   assert.deepEqual(['S','H','L'].map(k=>byKey(k).volume),[.9,1,.55]);
   const f=byKey('F');
   assert.deepEqual([f.id,f.volume,f.highpass,f.lowpass],['avalanches',1.45,250,8050]);
-  assert.equal(original.notes.filter(n=>!n.off).length,22);
-  const steps=off=>original.notes.filter(n=>n.key==='F'&&!!n.off===off).map(n=>n.step).sort((a,b)=>a-b);
-  assert.deepEqual(steps(false),[0,6,10,12]);
-  assert.deepEqual(steps(true),[9,11,13,15]);
+  assert.equal(original.notes.length,22);
+  assert.ok(original.notes.every(n=>!n.off));
+  const steps=original.notes.filter(n=>n.key==='F').map(n=>n.step).sort((a,b)=>a-b);
+  assert.deepEqual(steps,[0,6,10,12]);
   assert.equal(original.clips.length,10);
   assert.equal(original.notes.find(n=>n.key==='J'&&n.step===0).pitch,-3);
   const saved=scoreFile(original);
