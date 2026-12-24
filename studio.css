@@ -303,3 +303,9 @@
 
 /* A few discoveries should sit together, not span the full record shelf. */
 #studio #sleeves{justify-content:center;}
+
+/* Retain the clock cue when the discovered synth has its own pin. */
+body.turntable #clock-cue{fill:#152f39;}
+body.turntable.studio-night #clock-cue{fill:var(--ink);}
+body.turntable:has(.order-pin[data-place="clock-reward"]) #clock-cue{visibility:visible;}
+@media(max-width:760px){body.turntable #clock-cue{transform:translateY(-8px);}}

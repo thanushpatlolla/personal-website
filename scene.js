@@ -83,7 +83,7 @@
     if(!ready)return;
     hint.setAttribute('viewBox',`0 0 ${W} ${H}`);hint.style.height=H+'px';
     const turning=meltEnabled||m>.025;
-    const cueText=turning?'↺ turn':'click';
+    const cueText=document.body.classList.contains('turntable')?'↺ scratch':turning?'↺ turn':'click';
     if(clockCue.textContent!==cueText)clockCue.textContent=cueText;
     const cueRim=clockRimPoints.map(([u,v])=>watchPoint(u,v,m));
     if(cueRim.length){
@@ -975,7 +975,12 @@
   }
   function release(event) {
     const wasWinding=holding||keyWinding;
-    const gesture=clockGesture;clockGesture=null;
+    const gesture=clockGesture;
+    clockGesture=null;
+    if(wasWinding){
+      const released=event?.type==='pointerup'||event?.type==='keyup';
+      document.dispatchEvent(new Event(released?'clockrelease':'clockcancel'));
+    }
     const tap=event?.type==='pointerup'&&gesture&&!gesture.moved&&!gestureTurned&&performance.now()-gesture.startedAt<500;
     windingGain=1;windingOffset=0;keyWinding=false;
     if(!paused)handTime=localClockSeconds();
@@ -1071,6 +1076,9 @@
     const delta = Math.atan2(Math.sin(next-angle),Math.cos(next-angle));
     ratchet+=delta;
     if(Math.abs(ratchet)>.04)gestureTurned=true;
+    if(gestureTurned&&document.body.classList.contains('turntable')){
+      document.dispatchEvent(new CustomEvent('clockdrag',{detail:delta/(2*Math.PI)}));
+    }
     while(ratchet>=DETENT){ratchetStep(1);ratchet-=DETENT;}
     while(ratchet<=-DETENT){ratchetStep(-1);ratchet+=DETENT;}
     angle=next;
@@ -1080,13 +1088,14 @@
     lastKey=performance.now();
     if(['ArrowRight','ArrowUp','ArrowLeft','ArrowDown'].includes(event.key)){
       event.preventDefault();useClock();if(paused)setPaused(false);keyWinding=true;const d=['ArrowLeft','ArrowDown'].includes(event.key)?-1:1;ratchetStep(d);ratchetStep(d);
+      if(document.body.classList.contains('turntable'))document.dispatchEvent(new CustomEvent('clockdrag',{detail:d/24}));
     }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();if(currentMelt()<.025&&!holding){beginMelting();return;}if(!holding)wind();
     }
   });
   clock.addEventListener('keyup', event => {
-    if ([' ','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {event.preventDefault();lastKey=performance.now();release();}
+    if ([' ','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {event.preventDefault();lastKey=performance.now();release(event);}
   });
   clock.addEventListener('click', event => {
     if(event.detail===0&&!holding&&performance.now()-lastKey>500){

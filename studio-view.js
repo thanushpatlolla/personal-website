@@ -63,10 +63,55 @@ function catchError(error){
   console.error(error);
   message('Couldn’t load sound. Tap the record to try again.');
 }
+// Load once per context. Keep the live mixer audible during worklet startup
+// and leave offline exports connected directly to their destination.
+let registration,deck;
+const clockLabel=$('clock').getAttribute('aria-label');
+function detachDeck(){
+  document.body.classList.remove('turntable');
+  $('clock').setAttribute('aria-label',clockLabel);
+  if(!deck)return;
+  deck.port.postMessage({type:'dispose'});
+  deck.disconnect();
+  deck=null;
+}
+async function connectDeck(output){
+  if(!audio.audioWorklet)return;
+  const owner=mix;
+  function bypass(error){
+    if(mix!==owner)return;
+    detachDeck();
+    output.disconnect();output.connect(audio.destination);
+    console.warn('Clock scratching unavailable',error);
+  }
+  try{
+    registration ||= audio.audioWorklet.addModule('./turntable.js?v=202');
+    await registration;
+    if(mix!==owner)return;
+    deck=new AudioWorkletNode(audio,'landscape-turntable',{outputChannelCount:[2]});
+    deck.onprocessorerror=bypass;
+    output.disconnect();
+    output.connect(deck).connect(audio.destination);
+    document.body.classList.add('turntable');
+    $('clock').setAttribute('aria-label','Drag or use arrow keys to scratch the mix. Flick backward for a spinback.');
+  }catch(error){bypass(error);}
+}
+document.addEventListener('clockdrag',e=>{
+  deck?.port.postMessage({type:'move',turns:e.detail,period:running?bars*16*minStep():0});
+});
+document.addEventListener('clockrelease',()=>deck?.port.postMessage({type:'release'}));
+document.addEventListener('clockcancel',()=>deck?.port.postMessage({type:'cancel'}));
+window.addEventListener('blur',()=>deck?.port.postMessage({type:'cancel'}));
+
 function enable(){
   if(!audio)audio=new AudioContext({latencyHint:'interactive'});
   if(audio.state!=='running')audio.resume().catch(catchError);
-  mix ||= mixer(audio,bpm);
+  if(!mix){
+    const output=audio.createGain();
+    output.connect(audio.destination);
+    mix=mixer(audio,bpm,output);
+    connectDeck(output);
+  }
 }
 function audible(clip){return !clip.mute&&(!solo||solo===clip.key);}
 function flash(clip,when){
@@ -615,6 +660,7 @@ function start(time,fromBar=0){
   schedule();timer=setInterval(schedule,22);
 }
 function stop(){
+  deck?.port.postMessage({type:'reset'});
   needsPlay=running=armed=recordTake=false;
   clearInterval(timer);pending.clear();stopPreview();mix?.stopAll();
   flashes.length=0;showBeat(-1);controls();
@@ -809,7 +855,7 @@ export async function open(){
 }
 export function close(){
   if(!active)return;
-  stop();ridge.close();cancelAnimationFrame(frame);mix?.disconnect();mix=null;
+  stop();ridge.close();cancelAnimationFrame(frame);mix?.disconnect();mix=null;detachDeck();
   pulse=false;wave.head(null);$('audition').querySelector('span').textContent='▶';
   projectVersion++;$('studio').inert=false;menus();toggleView(false);showPins();
   unload();full=null;loading++;wave.set(null,null);

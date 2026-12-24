@@ -128,13 +128,13 @@ export function softened(clip){
     attack:clip.attack+.038*amount**2
   };
 }
-export function mixer(ctx,bpm){
+export function mixer(ctx,bpm,output=ctx.destination){
   const bus=ctx.createGain();
   bus.gain.value=.84;
   const limit=ctx.createDynamicsCompressor();
   limit.threshold.value=-10;limit.knee.value=9;limit.ratio.value=8;
   limit.attack.value=.002;limit.release.value=.135;
-  bus.connect(limit).connect(ctx.destination);
+  bus.connect(limit).connect(output);
   const space=ctx.createConvolver();space.buffer=impulse(ctx);
   space.connect(bus);
   const echo=ctx.createDelay(2),feedback=ctx.createGain(),damping=ctx.createBiquadFilter();

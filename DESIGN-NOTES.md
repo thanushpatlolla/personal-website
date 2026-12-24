@@ -1260,3 +1260,13 @@ the fallback HTML. Avoid a second visible text layer.
 Verify a drag across wrapped bio text, a partial project link, a normal
 click, selection clearing, and winding at day and night. A physical phone
 long-press is unverified. The sampler and clock deformation are unchanged.
+
+### Sampler clock scratching (preview 202)
+The sampler routes the final stereo mix through turntable.js on browsers with
+AudioWorklet. Angular travel moves the playback head by 1.8 seconds per turn.
+A backwards flick coasts. Releasing blends back to the running beat. Tap still
+plays the discovered clock sound. Stop clears the history and close disposes
+the processor. This is a live monitor effect only. The recording grid, project
+files and offline WAV export keep their original timing. The regular homepage
+does not load the processor. Run node --test tests/*.test.cjs and try the
+clock during a busy part of a loop with multiple records discovered.
