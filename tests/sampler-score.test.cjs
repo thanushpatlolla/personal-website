@@ -97,3 +97,52 @@ test('repitch touches only active pitches in the selected row and bar',async()=>
   assert.deepEqual(hit,{key:'J',step:17,level:.37,pitch:2,ridge:0});
   assert.deepEqual(other,before);
 });
+
+test('each record has three usable cuts and a lightweight first choice',async()=>{
+  const {palette,settings}=await import('../palette.js');
+  const {previewWindow}=await import('../instrument.js');
+  const {records,defaults,scoreFile,parseScore}=await setup();
+  const fs=require('node:fs'),path=require('node:path');
+  for(const record of records){
+    const choices=palette[record.id];
+    assert.equal(new Set(choices.map(c=>c.name)).size,3);
+    for(const choice of choices){
+      const clip={...record,...defaults,...settings(choice)};
+      const source=previewWindow(clip);
+      if(choice===choices[0]){
+        assert.ok(source);
+        if(source.suffix){
+          const stem={minimum:'movement-7',sweet:'sweet-trip',daft:'one-more-time'}[record.id];
+          assert.ok(fs.existsSync(path.join(__dirname,'../assets/cuts',stem+source.suffix+'.mp3')));
+        }
+      }
+      if(!source)clip.raw=true;
+      const saved=scoreFile({clips:[clip],notes:[],bars:1,bpm:80,swing:0,matched:false,selected:clip});
+      assert.deepEqual(settings(parseScore(saved).clips[0]),settings(choice));
+    }
+  }
+});
+
+test('legacy projects retain their tone and invalid soften settings are rejected',async()=>{
+  const {examples,build,scoreFile,parseScore}=await setup();
+  const state=build(examples[0]);
+  const saved=JSON.parse(scoreFile({...state,matched:false,selected:state.clips[0]}));
+  for(const clip of saved.clips)delete clip.soften;
+  assert.ok(parseScore(JSON.stringify(saved)).clips.every(c=>c.soften===0));
+  for(const bad of [-.1,1.01,null,'0']){
+    saved.clips[0].soften=bad;
+    assert.throws(()=>parseScore(JSON.stringify(saved)));
+  }
+});
+
+test('soften is neutral at zero and rolls off level and treble while easing attack',async()=>{
+  const {softened}=await import('../instrument.js');
+  const clip={lowpass:1500,volume:.7,attack:.004};
+  assert.deepEqual(softened(clip),clip);
+  let last=clip;
+  for(const soften of [.1,.5,1]){
+    const next=softened({...clip,soften});
+    assert.ok(next.lowpass<last.lowpass&&next.volume<last.volume&&next.attack>last.attack);
+    last=next;
+  }
+});

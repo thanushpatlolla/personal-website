@@ -1190,3 +1190,19 @@ Final preview verification on 2026-12-23
 - Auto pitch is the existing global key estimate. It leaves per-hit
   offsets and drums alone. Keep original recordings and mix defaults while
   evaluating sparser cuts. No sampler deploy to production.
+
+### Curated cuts and project files
+
+- Local preview entry is `/?play=studio`. Each first cut in palette.js
+  is the default for new discoveries. Older projects and examples keep
+  their own cuts. Reselecting a record plays the active key. Use + clip
+  before picking another cut for a second key. ↶ swaps the last two cut
+  settings, independently of pattern undo. Only active settings are saved.
+- Save project downloads a JSON score. Opening it requires the referenced
+  records. Missing soften in old files means zero. Soften modifies the
+  mixer, including WAV output, leaving manual filter and volume values intact.
+- Three defaults outside the old preview windows have -soft.mp3 excerpts
+  from the existing local Opus masters. To update, use the first choice's
+  exact start and length with ffmpeg -i SOURCE -ss START -t LENGTH
+  -map_metadata -1 -ar 24000 -b:a 128k OUTPUT. Preserve the old windows
+  for saved scores. No remote audio dependencies.

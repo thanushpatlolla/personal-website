@@ -1,7 +1,8 @@
+import {palette,settings} from './palette.js';
 import {toggleStep,applyRidge,isOn} from './steps.js';
 import {scoreFile,parseScore,restoreScore} from './session.js';
 import {ridgeEditor} from './ridge.js';
-import {records,original,clamp,defaults,getSource,unload,slice,prepare,mixer,stepTime,renderLoop} from './instrument.js';
+import {records,original,previewWindow,clamp,defaults,getSource,unload,slice,prepare,mixer,stepTime,renderLoop} from './instrument.js';
 import {waveEditor} from './waveform.js';
 import {examples,arrange} from './patterns.js';
 const $=id=>document.getElementById(id);
@@ -9,7 +10,7 @@ const {photoJourney:journey,recordPlayer:player}=window;
 const {tracks}=player;
 const $all=s=>document.querySelectorAll(s);
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on));
-const initial=record=>({...defaults,...record});
+const initial=record=>({...defaults,...record,...settings(palette[record.id][0])});
 const keys='ASDFJKLGHQWERTYUIOPZXCVBNM';
 let bank=new Map();
 const clipFor=id=>bank.get(id)||clips.find(c=>c.id===id);
@@ -189,7 +190,47 @@ function drawRecords(){
     el.onclick=e=>{if(!e.detail)play(e);};
   }
 }
+// One reversible swap per key. Do not retain decoded masters in this history.
+const previousCut=new WeakMap();
+function swapCut(next){
+  previousCut.set(selected,{...settings(selected),raw:selected.raw});
+  mix?.stop(selected.key);
+  Object.assign(selected,next,{sound:null,job:null});
+  wave.set(selected,full);
+  adjustments();
+  updateSound(selected,!running||repeat);
+}
+$('previous-cut').onclick=()=>{
+  const previous=previousCut.get(selected);
+  if(previous)swapCut(previous);
+};
+function drawPalette(){
+  const row=$('palette');
+  row.replaceChildren();
+  for(const choice of palette[selected.id]){
+    const b=button(choice.name,()=>{
+      if(!full)return;
+      if(b.getAttribute('aria-pressed')==='true'){hit(selected,false);return;}
+      const cached=previewWindow({id:selected.id,...choice});
+      swapCut({...settings(choice),raw:cached?null:slice(full,choice.start,choice.length)});
+    },'Try '+choice.name+' on '+selected.key+' · + clip keeps both');
+    b.disabled=!full;
+    row.append(b);
+  }
+  paletteState();
+}
+function paletteState(){
+  const choices=palette[selected.id];
+  for(const [i,b] of [...$('palette').children].entries()){
+    const choice=choices[i];
+    pressed(b,selected.start===choice.start&&selected.length===choice.length);
+  }
+  $('previous-cut').disabled=!previousCut.has(selected);
+  $('soften').value=selected.soften;
+  $('soften').setAttribute('aria-valuetext',pct(selected.soften));
+}
 function drawKeys(){
+  drawPalette();
   const row=$('cuts');row.replaceChildren();
   for(const clip of clips.filter(c=>c.id===selected.id)){
     const key=button(clip.key,()=>{choose(clip);hit(clip);},'Play '+clip.role);
@@ -306,8 +347,8 @@ $('repeat').onclick=()=>{
 };
 $('reset').onclick=()=>{
   const record=original(selected.id);
-  Object.assign(selected,{speed:1,pitch:0,start:record.start,length:record.length,raw:null});
-  wave.set(selected,full);updateSound(selected,true);
+  Object.assign(selected,{speed:1,pitch:0});
+  swapCut({...settings(initial(record)),raw:null});
 };
 $('pattern-match').onclick=$('match').onclick=()=>{
   matched=!matched;pressed($('match'),matched);
@@ -333,6 +374,7 @@ for(const [name,label,min,max,step] of tones){
   wrap.append(title,value,range);$('tones').append(wrap);
 }
 function adjustments(){
+  paletteState();
   for(const [field,,,,,display] of tones){
     $(field).value=selected[field];$(field+'-value').textContent=display(selected[field]);
   }
@@ -346,7 +388,7 @@ function adjustments(){
   pressed($('pattern-match'),matched);
   $('match').textContent=$('pattern-match').textContent=matched?'✓ Auto pitch':'Auto pitch';
 }
-for(const el of $all('.adjust input')){
+for(const el of $all('.adjust input,#soften')){
   const live=!['speed','pitch','attack','release'].includes(el.id);
   el.oninput=()=>{
     selected[el.id]=+el.value;
@@ -354,6 +396,7 @@ for(const el of $all('.adjust input')){
     adjustments();
   };
   el.onchange=()=>{
+    if(el.id==='soften'&&repeat){hit(selected,false);return;}
     if(!live||!mix?.voices.has(selected.key))updateSound(selected,!running||repeat);
   };
   el.ondblclick=()=>{selected[el.id]=defaults[el.id];adjustments();updateSound(selected,!running);};
@@ -365,6 +408,7 @@ $('solo').onclick=()=>{solo=solo===selected.key?null:selected.key;
   adjustments();};
 $('dry').onclick=()=>{
   for(const [field] of tones)selected[field]=defaults[field];
+  selected.soften=0;
   selected.reverse=selected.mute=false;solo=null;
   adjustments();updateSound(selected,!running);
 };

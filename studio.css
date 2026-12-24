@@ -274,3 +274,23 @@
   width:auto;height:auto;translate:none;font:12px/1 Georgia,serif;
   color:var(--accent);border:none;
 }
+
+/* Three cuts on the current key. Keep the waveform and mix in place. */
+.palette-row,#palette{display:flex;align-items:center;gap:clamp(8px,1vw,15px);}
+.palette-row{font-size:14px;margin:0 0 4px;}
+.palette-row label{margin-left:auto;}
+#studio .palette-row button{height:28px;}
+#studio #previous-cut{font-size:18px;}
+#studio #previous-cut:disabled{visibility:hidden;}
+#palette button[aria-pressed=true]{color:var(--accent);}
+#studio #soften{width:21%;flex:0 1 21%;color:var(--accent);}
+@media(max-width:390px),(max-height:740px){
+  .palette-row,#palette{font-size:12px;gap:8px;}
+  .palette-row{margin-bottom:0;}
+  #studio .palette-row button{height:24px;}
+}
+@media(max-width:760px) and (max-height:625px){
+  #editor:has(#trim:not([hidden])) #cut-message:empty{display:none;}
+  #editor .palette-row{height:22px;}
+  #editor .studio-hint{margin-top:0;}
+}

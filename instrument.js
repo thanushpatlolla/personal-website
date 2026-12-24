@@ -1,9 +1,10 @@
+import {palette} from './palette.js';
 // Use the same mixer and voice envelopes for the headphones and the WAV file.
 export const rate = 24000;
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
 export const defaults = {
   speed:1, pitch:0, volume:.85, pan:0, lowpass:11000, highpass:25,
-  attack:.003, release:.05, echo:0, space:0, reverse:false, mute:false
+  attack:.003, release:.05, soften:0, echo:0, space:0, reverse:false, mute:false
 };
 export const records = [
   ['weird','A','drums',4.710,1.56,'lake-song'],
@@ -16,22 +17,34 @@ export const records = [
 ].map(([id,key,role,start,length,place])=>({id,key,role,start,length,place}));
 export const original = id => records.find(item=>item.id===id);
 
+// The original windows still back old projects and the example arrangements.
+// New defaults outside those windows have their own tiny local preview.
+export function previewWindow({id,start,length}){
+  const within=c=>start>=c.start-.0001&&start+length<=c.start+c.length+.0001;
+  const old=original(id);
+  if(within(old))return {at:old.start,suffix:''};
+  const first=palette[id][0];
+  if(within(first))return {at:first.start,suffix:'-soft'};
+}
 let decoder, worker, nextTicket=0;
 const jobs=new Map();
 const previews=new Map();
-async function decode(id,signal,short){
+async function decode(id,signal,suffix){
   const tracks=window.recordPlayer.tracks;
-  const path=short?'cuts/'+tracks[id].src.replace('.opus','.mp3'):tracks[id].src;
+  const path=suffix!=null?'cuts/'+tracks[id].src.replace('.opus',suffix+'.mp3'):tracks[id].src;
   const response=await fetch('/assets/'+path,{signal});
   if(!response.ok)throw new Error(path);
   decoder ||= new OfflineAudioContext(2,1,rate);
   return decoder.decodeAudioData(await response.arrayBuffer());
 }
-function preview(id){
-  if(!previews.has(id))previews.set(id,decode(id,null,true).catch(err=>{
-    previews.delete(id);throw err;
+async function preview(clip){
+  const {id,start,length}=clip;
+  const {at,suffix}=previewWindow(clip);
+  const key=id+suffix;
+  if(!previews.has(key))previews.set(key,decode(id,null,suffix).catch(err=>{
+    previews.delete(key);throw err;
   }));
-  return previews.get(id);
+  return slice(await previews.get(key),Math.max(0,start-at),length);
 }
 
 // Keep only the selected long recording decoded. Sliced voices are independent.
@@ -45,7 +58,7 @@ export function getSource(id){
   if(loading?.id===id)return loading.task;
   unload();
   const controller=new AbortController();
-  const task=decode(id,controller.signal,false).then(audio=>{
+  const task=decode(id,controller.signal).then(audio=>{
     if(controller.signal.aborted)throw new DOMException('Cancelled','AbortError');
     source={id,audio};
     return audio;
@@ -83,7 +96,7 @@ export function prepare(clip,match){
   const job={signature,raw};
   clip.job=job;
   job.task=(async()=>{
-    const samples=raw?raw.map(x=>x.slice()):slice(await preview(id),Math.max(0,start-original(id).start),length);
+    const samples=raw?raw.map(x=>x.slice()):await preview({id,start,length});
     if(reverse)for(const channel of samples)channel.reverse();
     const {data,ratio,gain,shift}=await process({samples,match,pitch,speed,drums:id==='weird'});
     const buffer=new AudioBuffer({length:data[0].length,numberOfChannels:data.length,sampleRate:rate});
@@ -104,6 +117,16 @@ function impulse(ctx){
     }
   }
   return room;
+}
+// Keep the underlying mix editable. Softening can only darken the filter,
+// even when the player has already rolled off most of the high end.
+export function softened(clip){
+  const amount=clip.soften||0;
+  return {
+    lowpass:clip.lowpass*2**(-2.4*amount),
+    volume:clip.volume*(1-.32*amount),
+    attack:clip.attack+.038*amount**2
+  };
 }
 export function mixer(ctx,bpm){
   const bus=ctx.createGain();
@@ -141,7 +164,8 @@ export function mixer(ctx,bpm){
     src.playbackRate.value=ratio*2**(extra/12);
     const duration=buffer.duration/src.playbackRate.value;
     const peak=level*gain;
-    const rise=Math.min(clip.attack,duration*.48);
+    const tone=softened(clip);
+    const rise=Math.min(tone.attack,duration*.48);
     const fall=Math.min(clip.release,duration-rise);
     if(loop){
       // Bake only the envelope into a copy so the audio thread wraps each
@@ -163,9 +187,9 @@ export function mixer(ctx,bpm){
       env.gain.linearRampToValueAtTime(0,time+duration);
     }
     const levelNode=ctx.createGain();
-    levelNode.gain.value=clip.volume;
+    levelNode.gain.value=tone.volume;
     pan.pan.value=clip.pan;
-    hp.type='highpass';hp.frequency.value=clip.highpass;lp.frequency.value=clip.lowpass;
+    hp.type='highpass';hp.frequency.value=clip.highpass;lp.frequency.value=tone.lowpass;
     hp.Q.value=lp.Q.value=-3;
     src.connect(hp).connect(lp).connect(env).connect(kill).connect(levelNode).connect(pan).connect(bus);
     const params={volume:levelNode.gain,pan:pan.pan,highpass:hp.frequency,lowpass:lp.frequency};
@@ -184,8 +208,10 @@ export function mixer(ctx,bpm){
     return voice;
   }
   function move(clip,field){
+    const tone=softened(clip);
+    const fields=field==='soften'?['lowpass','volume']:[field];
     for(const voice of ringing)if(voice.key===clip.key)
-      voice.params[field]?.setTargetAtTime(clip[field],ctx.currentTime,.014);
+      for(const name of fields)voice.params[name]?.setTargetAtTime(tone[name]??clip[name],ctx.currentTime,.014);
   }
   function stopAll(){
     for(const voice of ringing)cut(voice,ctx.currentTime);

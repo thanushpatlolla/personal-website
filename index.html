@@ -160,6 +160,12 @@
           <nav aria-label="Edit"><button data-tab="trim">clip</button><button data-tab="mix">mix</button><button data-tab="score">pattern</button></nav>
         </div>
         <section id="trim">
+        <div class="palette-row">
+          <div id="palette" role="group" aria-label="Suggested cuts"></div>
+          <button id="previous-cut" title="Restore the previous cut and tone" aria-label="Restore previous cut" disabled>↶</button>
+          <label for="soften">Soften</label>
+          <input id="soften" type="range" min="0" max="1" step=".01" value="0" title="Roll off highs, ease the attack and lower the level">
+        </div>
         <div class="detail">
           <canvas id="wave" aria-label="Drag the two ends to trim the clip, or drag inside to move it"></canvas>
           <input id="in-point" type="range" aria-label="Clip start" step=".001">
@@ -236,7 +242,7 @@
         </div>
         <div id="examples" hidden></div>
         <div id="exports" hidden>
-          <button id="save">WAV loop ↓</button><button id="write">project ↓</button><button id="read">open project…</button>
+          <button id="save">WAV loop ↓</button><button id="write" title="Save editable clips, settings and pattern">Save project ↓</button><button id="read">open project…</button>
           <input type="file" hidden id="project-file" accept=".json,application/json">
         </div>
       </div>

@@ -1,12 +1,12 @@
 // A session file is a score. It references only named recordings on this site.
 // Neither the original audio nor any rendered samples are written into it.
 import {isOn} from './steps.js';
-import {records, defaults, original, getSource, slice, prepare} from './instrument.js';
+import {records, defaults, original, previewWindow, getSource, slice, prepare} from './instrument.js';
 
 const check=condition=>{if(!condition)throw new Error('Invalid landscape score');};
 const bounded=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 const limits={
-  speed:[.5,1.5],pitch:[-12,12],volume:[0,1.5],pan:[-1,1],lowpass:[200,11000],
+  soften:[0,1],speed:[.5,1.5],pitch:[-12,12],volume:[0,1.5],pan:[-1,1],lowpass:[200,11000],
   highpass:[25,2400],attack:[.002,.8],release:[.005,2],echo:[0,1],space:[0,1]
 };
 export function scoreFile({clips,notes,bars,bpm,swing,matched,solo,selected}){
@@ -30,10 +30,12 @@ export function parseScore(text){
     check(record&&typeof key==='string'&&/^[A-Z]$/.test(key)&&!keys.has(key));
     check(typeof extra==='boolean'&&typeof full==='boolean');
     check(bounded(start,0,600)&&bounded(length,.039999,12.000001));
-    if(!full)check(start>=record.start-.0001&&start+length<=record.start+record.length+.0001);
+    if(!full)check(previewWindow(row));
     if(!extra){check(!seen.has(id));seen.add(id);}
     keys.add(key);
     const clip={...record,key,start,length,extra,role:extra?(row.opening&&id==='minimum'?'opening':'cut '+key):record.role};
+    // Projects saved before the soften control used the unmodified envelope.
+    if(!('soften' in row))row.soften=0;
     for(const k of Object.keys(defaults)){
       check(limits[k]?bounded(row[k],...limits[k]):typeof row[k]==='boolean');
       clip[k]=row[k];
