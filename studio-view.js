@@ -4,7 +4,7 @@ import {scoreFile,parseScore,restoreScore} from './session.js';
 import {ridgeEditor} from './ridge.js';
 import {records,original,previewWindow,clamp,defaults,getSource,unload,slice,prepare,mixer,stepTime,renderLoop} from './instrument.js';
 import {waveEditor} from './waveform.js';
-import {examples,arrange} from './patterns.js';
+import {exampleName,loadCountour} from './patterns.js';
 const $=id=>document.getElementById(id);
 const {photoJourney:journey,recordPlayer:player}=window;
 const {tracks}=player;
@@ -36,7 +36,7 @@ let clips=[],selected,full,matched=false,repeat=false,solo,tab='trim',active=fal
 let audio,mix,frame,pulse=0,loading=0,voices=0;
 let notes=[],bars=1,bpm=77,swing=0,bar=0,running=false,armed=false,origin=0,next=0,timer;
 let history=[],previewKey,recordTake=false,firstPress=null,follow=true,dragging=false;
-let project='Your loop',projectVersion=0,projectReady=Promise.resolve(),firstVisit=true;
+let project='Your loop',projectVersion=0,needsPlay=false;
 const sessions=new Map();
 const pending=new Map(),flashes=[];
 const minStep=()=>15/bpm;
@@ -149,7 +149,8 @@ async function updateSound(clip,preview=false){
 }
 function showPins(){
   for(const trigger of $all('.hill-target,#listener')){
-    const clip=clipFor(records.find(r=>r.place===(trigger.dataset.place||trigger.id))?.id);
+    const place=trigger.dataset.place||trigger.id;
+    const clip=journey.discovered(place)&&clipFor(records.find(r=>r.place===place)?.id);
     if(active){
       trigger.dataset.photoLabel ||= trigger.getAttribute('aria-label');
       trigger.setAttribute('aria-label',clip?'Play '+clip.role+' ('+clip.key+')':'Undiscovered');
@@ -530,7 +531,8 @@ function grid(){
   $('bar').title=follow?'Keep this bar in view':'Follow the playing bar';
   for(const name of ['earlier','later','delete-bar'])$(name).disabled=bars===1;
   for(const name of ['extend','copy-bar'])$(name).disabled=bars>=8;
-  message(mapped?'Repitch keeps hits · trace replaces them':'Drag ↕ pitch, ↔ volume · tap to toggle');
+  if(needsPlay)message('Press ▶ to start '+project);
+  else message(mapped?'Repitch keeps hits · trace replaces them':'Drag ↕ pitch, ↔ volume · tap to toggle');
   if(running)lastStep=null;
 }
 $('bar').onclick=()=>{
@@ -598,6 +600,7 @@ function schedule(){
 }
 function start(time,fromBar=0){
   if(running)return;
+  if(needsPlay){needsPlay=false;grid();}
   enable();stopPreview();
   skip.clear();firstPress=null;origin=time??audio.currentTime+.04;
   follow=true;pressed($('bar'),true);
@@ -605,7 +608,7 @@ function start(time,fromBar=0){
   schedule();timer=setInterval(schedule,22);
 }
 function stop(){
-  running=armed=recordTake=false;
+  needsPlay=running=armed=recordTake=false;
   clearInterval(timer);pending.clear();stopPreview();mix?.stopAll();
   flashes.length=0;showBeat(-1);controls();
 }
@@ -685,7 +688,7 @@ $('project-file').onchange=async e=>{
     await restoreScore(state,()=>active&&version===projectVersion);
     if(!active||version!==projectVersion)return;
     sessions.set(name,state);
-    await loadExample({name},false);
+    await loadExample(name,false);
   }catch(err){
     if(err.name!=='AbortError'&&active&&version===projectVersion&&project===previous)
       message('Couldn’t read that project. Your loop is still here.');
@@ -711,22 +714,20 @@ $('save').onclick=async()=>{
 function examplesList(){
   const list=$('examples');
   list.replaceChildren();
-  $('songs').textContent=project==='Your loop'?'examples ↑':project+' ↑';
-  const imports=[...sessions.keys()].filter(k=>k.startsWith('Take ')).map(name=>({name}));
-  for(const example of [{name:'Your loop'},...examples,...imports]){
-    const el=button(example.name,()=>loadExample(example,true));
-    pressed(el,example.name===project);
-    el.disabled=!!example.clips&&!arrange(example,clips,records,defaults);
-    if(el.disabled)el.title='Find more records to play this arrangement';
+  $('songs').textContent=project+' ↑';
+  const imports=[...sessions.keys()].filter(k=>k.startsWith('Take '));
+  for(const name of [exampleName,'Your loop',...imports]){
+    const el=button(name,()=>loadExample(name,true));
+    pressed(el,name===project);
+    el.disabled=name!==project&&!sessions.has(name);
     list.append(el);
   }
 }
-async function loadExample(example,play){
-  const name=example.name;
+async function loadExample(name,play){
   menus();
   if(play)enable();
-  if(name===project){if(play&&!running)start();return;}
-  const state=sessions.get(name)||arrange(example,clips,records,defaults);
+  if(name===project){if(play&&!running&&notes.some(isOn))start();return;}
+  const state=sessions.get(name);
   if(!state)return;
   const version=++projectVersion;
   stop();
@@ -736,14 +737,13 @@ async function loadExample(example,play){
   mix?.tempo(bpm);
   selected=null;repeat=false;pressed($('repeat'),false);
   drawRecords();examplesList();
-  choose(state.selected||clips[0]);setTab('score');
-  if(example.ridge||notes.some(n=>!n.off&&n.ridge!=null&&n.key===selected.key))ridge.open();
+  choose(state.selected||clips[0]);setTab(notes.length?'score':'trim');
+  if(notes.some(n=>!n.off&&n.ridge!=null&&n.key===selected.key))ridge.open();
   try{
-    projectReady=Promise.all(clips.map(clip=>prepare(clip,matched)));
-    await projectReady;
+    await Promise.all(clips.map(clip=>prepare(clip,matched)));
     if(version!==projectVersion||!active)return;
     adjustments();
-    if(play)start();
+    if(play&&notes.some(isOn))playWhenReady();
   }catch(error){catchError(error);}
 }
 function toggleView(on){
@@ -753,19 +753,44 @@ function toggleView(on){
   $('open-studio').setAttribute('aria-expanded',String(on));
   document.dispatchEvent(new Event('samplerview'));
 }
-export function open(){
+function playWhenReady(){
+  // Direct links can open before the browser has allowed audio.
+  if(audio.state==='running')start();
+  else{needsPlay=true;message('Press ▶ to start '+project);}
+}
+export async function open(){
   if(active)return;
   resume=!$('song').paused;$('song').pause();
   toggleView(true);
   addDiscoveries(clips);
-  drawRecords();examplesList();
-  const initialExample=firstVisit&&examples.find(e=>e.name.toLowerCase()===new URLSearchParams(location.search).get('play'));
-  firstVisit=false;
-  const first=selected||clipFor(new URLSearchParams(location.search).has('play')?'peak':player.current)||clips[0];
-  if(initialExample)loadExample(initialExample,false);
-  else{
-    choose(first);
-    projectReady=Promise.all(clips.map(c=>updateSound(c)));
+  const firstVisit=!sessions.has(exampleName);
+  if(firstVisit){
+    enable();
+    const version=++projectVersion;
+    $('studio').inert=true;
+    message('Opening '+exampleName+'…');
+    try{
+      const state=await loadCountour();
+      if(!active||version!==projectVersion)return;
+      sessions.set(exampleName,state);
+    }catch(error){
+      if(!active||version!==projectVersion)return;
+      catchError(error);
+    }finally{
+      if(version===projectVersion)$('studio').inert=false;
+    }
+  }
+  if(firstVisit&&sessions.has(exampleName)){
+    loadExample(exampleName,true);
+  }else{
+    drawRecords();examplesList();
+    choose(selected||clipFor(player.current)||clips[0]);
+    const replay=project===exampleName&&notes.some(isOn);
+    if(replay)enable();
+    const version=projectVersion;
+    Promise.all(clips.map(c=>updateSound(c))).then(()=>{
+      if(replay&&active&&version===projectVersion)playWhenReady();
+    });
   }
   frame=requestAnimationFrame(animate);
   requestAnimationFrame(showPins);
@@ -775,11 +800,12 @@ export function close(){
   if(!active)return;
   stop();ridge.close();cancelAnimationFrame(frame);mix?.disconnect();mix=null;
   pulse=false;wave.head(null);$('audition').querySelector('span').textContent='▶';
-  projectVersion++;menus();toggleView(false);showPins();
+  projectVersion++;$('studio').inert=false;menus();toggleView(false);showPins();
   unload();full=null;loading++;wave.set(null,null);
   if(resume)$('song').play().catch(()=>{});
 }
 function playPlace(place){
+  if(!journey.discovered(place))return;
   const clip=clipFor(records.find(r=>r.place===place)?.id);
   if(clip){choose(clip);hit(clip);}
 }
@@ -793,7 +819,7 @@ function interceptLandmark(e){
 document.addEventListener('clocktap',()=>{if(active)playPlace('clock-reward');});
 window.addEventListener('click',e=>{if(active)interceptLandmark(e);},true);
 window.addEventListener('keydown',e=>{
-  if(!active||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('select,textarea,[contenteditable]'))return;
+  if(!active||$('studio').inert||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('select,textarea,[contenteditable]'))return;
   if((e.key==='Enter'||e.key===' ')&&interceptLandmark(e))return;
   const c=byKey(e.key.toUpperCase());
   if(c){

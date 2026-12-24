@@ -3,40 +3,48 @@ const {test}=require('node:test');
 
 async function setup(){
   const {records,defaults,stepTime}=await import('../instrument.js');
-  const {examples,arrange}=await import('../patterns.js');
+  const {countourState}=await import('../patterns.js');
   const {scoreFile,parseScore}=await import('../session.js');
-  const build=(example,found=records)=>arrange(example,found,records,defaults);
-  return {examples,records,defaults,scoreFile,parseScore,build,stepTime};
+  const fs=require('node:fs'),path=require('node:path');
+  const json=fs.readFileSync(path.join(__dirname,'../assets/countour.json'),'utf8');
+  const data=fs.readFileSync(path.join(__dirname,'../assets/cuts/countour.f32'));
+  const build=()=>countourState(json,data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+  return {records,defaults,scoreFile,parseScore,build,stepTime};
 }
 
-test('all the example scores reopen with the same timing, note edits and tunings',async()=>{
-  const {examples,build,parseScore,scoreFile}=await setup();
-  for(const example of examples){
-    const original=build(example);
-    const score=scoreFile({...original,matched:true,selected:original.clips[0]});
-    const restored=parseScore(score);
-    assert.equal(restored.matched,true);
-    assert.equal(restored.bars,original.bars);
-    assert.equal(restored.bpm,original.bpm);
-    assert.equal(restored.swing,original.swing);
-    assert.equal(restored.selected.key,original.clips[0].key);
-    assert.deepEqual(JSON.parse(JSON.stringify(restored.notes)),original.notes);
-    for(const [i,c] of original.clips.entries()){
-      const r=restored.clips[i];
-      assert.deepEqual([r.id,r.key,r.pitch,r.start,r.length],[c.id,c.key,c.pitch,c.start,c.length]);
-    }
-  }
+test('Countour reopens with its original mix, selected piano, swing and edited steps',async()=>{
+  const {build,parseScore,scoreFile}=await setup();
+  const original=build();
+  assert.equal(original.matched,true);
+  assert.equal(original.bars,1);
+  assert.equal(original.bpm,96);
+  assert.equal(original.swing,.14);
+  assert.equal(original.selected.key,'D');
+  assert.equal(original.notes.length,22);
+  assert.equal(original.clips.length,10);
+  assert.equal(original.notes.find(n=>n.key==='J'&&n.step===0).pitch,-3);
+  const saved=scoreFile(original);
+  const restored=parseScore(saved);
+  assert.deepEqual(restored.notes,original.notes);
+  assert.deepEqual(restored.full.map(c=>c.key),['L','S','D','K','H','Q']);
+  for(const c of restored.full)c.raw=true;
+  assert.equal(scoreFile(restored),saved);
 });
 
-test('examples never unlock an undiscovered recording',async()=>{
-  const {examples,records,build}=await setup();
-  for(const example of examples){
-    assert.equal(build(example,[]),undefined);
-    const required=records.filter(c=>example.clips[c.key]);
-    const subset=build(example,required);
-    assert.ok(subset.clips.every(c=>required.some(r=>r.id===c.id)));
-    assert.equal(build(example,required.slice(1)),undefined);
+test('Countour caches isolated stereo cuts without mutating the discovered record defaults',async()=>{
+  const {build,records}=await setup();
+  const before=structuredClone(records);
+  const state=build();
+  for(const clip of state.full){
+    assert.equal(clip.raw.length,2);
+    for(const channel of clip.raw){
+      assert.equal(channel.length,Math.round(clip.length*24000));
+      assert.ok(channel.every(Number.isFinite)&&channel.some(x=>Math.abs(x)>.001));
+    }
   }
+  state.clips[0].start=0;
+  assert.deepEqual(records,before);
+  assert.notEqual(build().clips[0].start,0);
 });
 
 test('swing delays offbeats only, without drift after a long set',async()=>{
@@ -47,8 +55,8 @@ test('swing delays offbeats only, without drift after a long set',async()=>{
 });
 
 test('invalid clip sources, duplicate keys, missing samples and out-of-range mix settings are rejected',async()=>{
-  const {examples,build,scoreFile,parseScore}=await setup();
-  const s=build(examples[0]);
+  const {build,scoreFile,parseScore}=await setup();
+  const s=build();
   const source=scoreFile({...s,matched:false,selected:s.clips[0]});
   for(const edit of [
     x=>x.clips[0].id='missing',
@@ -68,8 +76,8 @@ test('invalid clip sources, duplicate keys, missing samples and out-of-range mix
 
 test('switching a hit off and on across views preserves edits even across a save',async()=>{
   const {toggleStep}=await import('../steps.js');
-  const {examples,build,scoreFile,parseScore}=await setup();
-  const state=build(examples[0]);
+  const {build,scoreFile,parseScore}=await setup();
+  const state=build();
   const selected=state.clips[0],key=selected.key,notes=[];
   const hit=toggleStep(notes,key,0,3,0);
   hit.level=.45;
@@ -124,8 +132,8 @@ test('each record has three usable cuts and a lightweight first choice',async()=
 });
 
 test('legacy projects retain their tone and invalid soften settings are rejected',async()=>{
-  const {examples,build,scoreFile,parseScore}=await setup();
-  const state=build(examples[0]);
+  const {build,scoreFile,parseScore}=await setup();
+  const state=build();
   const saved=JSON.parse(scoreFile({...state,matched:false,selected:state.clips[0]}));
   for(const clip of saved.clips)delete clip.soften;
   assert.ok(parseScore(JSON.stringify(saved)).clips.every(c=>c.soften===0));

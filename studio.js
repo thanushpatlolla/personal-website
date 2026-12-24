@@ -6,7 +6,7 @@ async function open(){
   pending=true;
   try{
     instrument ||= await import('./studio-view.js');
-    if(pending&&journey.reviewing)instrument.open();
+    if(pending&&journey.reviewing)await instrument.open();
   }catch(error){
     console.error(error);
     $('open-studio').querySelector('span').textContent='retry sampler';

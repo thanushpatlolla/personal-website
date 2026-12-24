@@ -294,3 +294,8 @@
   #editor .palette-row{height:22px;}
   #editor .studio-hint{margin-top:0;}
 }
+
+/* Countour uses ten keys. Keep its two extra rows visible at normal heights. */
+@media(min-height:680px){
+  #roll{max-height:calc(var(--row-height) * 10);}
+}

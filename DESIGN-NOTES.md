@@ -1206,3 +1206,21 @@ Final preview verification on 2026-12-23
   exact start and length with ffmpeg -i SOURCE -ss START -t LENGTH
   -map_metadata -1 -ar 24000 -b:a 128k OUTPUT. Preserve the old windows
   for saved scores. No remote audio dependencies.
+
+### Countour (supersedes the previous example list)
+
+- Countour is the sole built-in project. Use /?play=countour or the usual
+  counter → sampler action. First open starts it when audio is allowed.
+  Subsequent opens keep the active working session. The example has all
+  ten keys and does not award discoveries. Your loop uses discovered
+  records and is independent of the example.
+- assets/countour.json is the user's unmodified pre-Soften project.
+  assets/cuts/countour.f32 contains the pre-effects master slices for
+  L S D K H Q. To rebuild, parse the JSON via session.js, await
+  restoreScore(state,()=>true), then concatenate each channel's raw
+  Float32Array bytes in state.full order, left then right. Do this in a
+  little-endian browser using the existing 24 kHz decoder. Keep the
+  remaining clips on their original preview files.
+- Check a 96 bpm, 14% swing export against the user's contour-96.wav.
+  The browser comparison had 110250 stereo frames and a maximum
+  difference of one 16-bit sample unit. The WAV is a reference only.
