@@ -36,6 +36,13 @@ Local server: `python3 -m http.server 8765` from this directory.
 
 ## Current approved release
 
+Revision 195 includes the sampler and the revised Countour project as its
+only built-in example. The user approved this release to production.
+Check / for the discovery flow and /?play=countour for the direct sampler.
+The project opens with S selected, 96 bpm and 14% swing.
+
+## Previous release notes
+
 Production is at 1a6daf2. The bio ends with “what it could tell us about
 the world”. Release e9862d0 centered the turn label and set the pedal frame
 to 5% white over charcoal. The existing lake unlock remains in place.

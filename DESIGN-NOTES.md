@@ -1224,3 +1224,10 @@ Final preview verification on 2026-12-23
 - Check a 96 bpm, 14% swing export against the user's contour-96.wav.
   The browser comparison had 110250 stereo frames and a maximum
   difference of one 16-bit sample unit. The WAV is a reference only.
+
+### Revision 195 release
+
+The user approved publishing the sampler with the updated Countour project.
+The current JSON replaces the original mix. A and K levels, A and J filters,
+D and J softening and selected key S changed. Cut times and project order
+are unchanged. Compare exports to this project, not the earlier WAV.

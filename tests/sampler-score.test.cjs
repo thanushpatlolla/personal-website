@@ -12,14 +12,19 @@ async function setup(){
   return {records,defaults,scoreFile,parseScore,build,stepTime};
 }
 
-test('Countour reopens with its original mix, selected piano, swing and edited steps',async()=>{
+test('Countour reopens with its revised mix, selected bass, swing and edited steps',async()=>{
   const {build,parseScore,scoreFile}=await setup();
   const original=build();
   assert.equal(original.matched,true);
   assert.equal(original.bars,1);
   assert.equal(original.bpm,96);
   assert.equal(original.swing,.14);
-  assert.equal(original.selected.key,'D');
+  assert.equal(original.selected.key,'S');
+  const byKey=key=>original.clips.find(c=>c.key===key);
+  assert.deepEqual([byKey('A').volume,byKey('A').lowpass,byKey('A').highpass],[.95,9800,130]);
+  assert.equal(byKey('D').soften,.34);
+  assert.deepEqual([byKey('J').lowpass,byKey('J').highpass,byKey('J').soften],[6200,335,.06]);
+  assert.equal(byKey('K').volume,.8);
   assert.equal(original.notes.length,22);
   assert.equal(original.clips.length,10);
   assert.equal(original.notes.find(n=>n.key==='J'&&n.step===0).pitch,-3);
