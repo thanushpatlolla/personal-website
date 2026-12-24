@@ -25,6 +25,7 @@ test('Countour reopens with its revised mix, selected bass, swing and edited ste
   assert.equal(byKey('D').soften,.34);
   assert.deepEqual([byKey('J').lowpass,byKey('J').highpass,byKey('J').soften],[6200,335,.06]);
   assert.equal(byKey('K').volume,.8);
+  assert.deepEqual(['S','H','L'].map(k=>byKey(k).volume),[.9,1,.55]);
   assert.equal(original.notes.length,22);
   assert.equal(original.clips.length,10);
   assert.equal(original.notes.find(n=>n.key==='J'&&n.step===0).pitch,-3);
