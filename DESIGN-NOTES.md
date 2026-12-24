@@ -1245,3 +1245,7 @@ Test all 64 subsets and recheck the lake → watches path after changes.
 Revision 197 counts available records, starting with Sweet Trip at 1 / 7.
 The six landmarks are numbered 02–07 in discovery order. Visitors can now
 open the sampler from the counter immediately, even with no pins yet.
+
+Revision 198 shows “find more!” as plain text when opening the counter
+with only Sweet Trip. The sampler button appears at 2 / 7. Direct sampler
+links still work and retain the Done control.

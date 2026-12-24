@@ -12,8 +12,15 @@ async function open(){
     $('open-studio').querySelector('span').textContent='retry sampler';
   }
 }
+function updateCounterAction(){
+  const hint=journey.recordCount===1&&!journey.sampling;
+  $('find-more').hidden=!journey.reviewing||!hint;
+  $('open-studio').hidden=!journey.reviewing||hint;
+}
+document.addEventListener('discoverychange',updateCounterAction);
+document.addEventListener('samplerview',updateCounterAction);
 document.addEventListener('discoveryviewchange',()=>{
-  $('open-studio').hidden=!journey.reviewing;
+  updateCounterAction();
   if(!journey.reviewing){
     pending=false;
     instrument?.close();

@@ -10,8 +10,9 @@
   const counter=document.querySelector('#photo-count');
   const count=counter.querySelector('span');
   // Sweet Trip is already on the player. It has no landmark to unlock.
+  const recordCount=()=>1+discovered.size;
   function updateCount(){
-    const found=1+discovered.size,total=1+places.length;
+    const found=recordCount(),total=1+places.length;
     count.textContent=found+' / '+total;
     counter.setAttribute('aria-label','Show records, '+found+' of '+total+' found');
     counter.hidden=false;
@@ -55,6 +56,7 @@
     canOpen,
     sampling:false,
     discovered:id=>discovered.has(id),
+    get recordCount(){return recordCount();},
     get reviewing(){return reviewing;},
     showing:id=>reviewing&&discovered.has(id),
     nowPlaying(track){
