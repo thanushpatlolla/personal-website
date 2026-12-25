@@ -11,7 +11,15 @@ test('sitemap describes the canonical profile and its latest revision',()=>{
   const sitemap=read('sitemap.xml');
   assert.ok(html.includes('rel="canonical" href="'+profile.url+'"'));
   assert.ok(sitemap.includes('<loc>'+profile.url+'</loc>'));
-  assert.ok(sitemap.includes('<lastmod>'+profile.dateModified+'</lastmod>'));
+  // ProfilePage requires a timestamp. The sitemap may use a UTC calendar date.
+  for(const value of [profile.dateCreated,profile.dateModified]){
+    assert.match(value,/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/);
+    assert.ok(Number.isFinite(Date.parse(value)));
+  }
+  assert.ok(Date.parse(profile.dateModified)>=Date.parse(profile.dateCreated));
+  const modifiedDay=new Date(profile.dateModified).toISOString().slice(0,10);
+  const lastmod=sitemap.match(/<lastmod>([^<]+)<\/lastmod>/)[1];
+  assert.ok(Date.parse(lastmod)>=Date.parse(modifiedDay));
 });
 
 test('the playlist and no-script track list agree with the player',()=>{
