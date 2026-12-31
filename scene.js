@@ -241,7 +241,8 @@
     for(const svg of document.querySelectorAll('.social-links svg')){
       const copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
       copy.setAttribute('width','24');copy.setAttribute('height','24');
-      copy.setAttribute('fill','#eee8d9');copy.setAttribute('color','#eee8d9');
+      const ink=getComputedStyle(svg).color;
+      copy.setAttribute('fill',ink);copy.setAttribute('color',ink);
       const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy));
       await loaded(img);icons.push({svg,img});
     }
