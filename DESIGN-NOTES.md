@@ -1282,3 +1282,9 @@ mouse ripples, clock and sampler. Keep the playlist credits separate from
 Thanush's own loop. When editing this copy, update ProfilePage.dateModified
 with a complete UTC timestamp and sitemap.xml with the corresponding day.
 Run node --test tests/*.test.cjs and check the homepage with scripts off.
+
+### Record favicon
+
+The transparent 192×192 favicon.png is the light-mode export of favicon.svg.
+Keep the PNG first for Google Search and the adaptive SVG last for browser
+tabs. Re-export the PNG from the SVG if the record design changes.
