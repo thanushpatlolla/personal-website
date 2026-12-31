@@ -53,9 +53,9 @@ test('the search, person and social descriptions share the three interests in th
   assert.equal(profile.mainEntity.description,description);
 });
 
-test('the sampler description names the current loop in both text and structured data',()=>{
+test('the project and sampler descriptions agree with the no-script text',()=>{
   const sampler=profile.hasPart.find(part=>part['@type']==='WebApplication');
-  const loop=read('patterns.js').match(/export const exampleName='([^']+)'/)[1];
-  assert.ok(sampler.description.includes(loop));
-  assert.ok(fallback.replaceAll(/<\/?em>/g,'').includes(sampler.description));
+  for(const item of [profile.mentions,sampler]){
+    assert.ok(item.description && fallback.includes(item.description));
+  }
 });

@@ -1275,6 +1275,7 @@ clock during a busy part of a loop with multiple records discovered.
 ### Profile copy and the no-script page
 
 Use the same third-person bio for search, Person and social previews.
+Use Thanush in the prose and the full name in titles and identity fields.
 Keep the three clauses about deep learning in the same order as the visible
 first-person intro. The no-script text describes the melting landscape,
 mouse ripples, clock and sampler. Keep the playlist credits separate from
