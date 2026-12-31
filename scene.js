@@ -158,9 +158,13 @@
     #endif
     uniform vec2 resolution;
     uniform float terrain; uniform float meltTint;
+    uniform vec4 skyInk;
     varying vec2 tex; varying float light;
     uniform sampler2D image; uniform float night; uniform float sunset; uniform float isClock; uniform float clockWarm;
     void main(){vec4 c=texture2D(image,tex);if(c.a<.005)discard;
+      // Include antialiased edges. Only the apricot selection and its
+      // lettering are opaque with low blue in this part of the text layer.
+      if(tex.y<skyInk.a && (c.a<.99 || c.b>.76)) c.rgb=skyInk.rgb;
       c.rgb*=light;
       if(isClock>.5){
         float l=dot(c.rgb,vec3(.2126,.7152,.0722));
@@ -196,6 +200,24 @@
   const night = gl.getUniformLocation(program,'night'), isClock = gl.getUniformLocation(program,'isClock');
   const terrain=gl.getUniformLocation(program,'terrain'),resolution=gl.getUniformLocation(program,'resolution');
   const meltTint=gl.getUniformLocation(program,'meltTint');
+  const skyInk=gl.getUniformLocation(program,'skyInk');
+  let inkBottom=0,inkProgress=0;
+  const dayInk=[22,42,50],nightInk=[238,232,217];
+  let ink=dayInk;
+  root.style.setProperty('--sky-ink',`rgb(${ink.join(',')})`);
+  function updateInk(dt){
+    // Finish the fade even if the clock stops at dusk, so the text can't
+    // get stuck at the same brightness as the sky.
+    const target=nightfall>.41?1:0;
+    if(inkProgress===target)return false;
+    const step=dt/.38;
+    inkProgress=paused||motion.matches?target:
+      Math.max(0,Math.min(1,inkProgress+(target?step:-step)));
+    const t=smooth(0,1,inkProgress);
+    ink=dayInk.map((v,i)=>Math.round(v+(nightInk[i]-v)*t));
+    root.style.setProperty('--sky-ink',`rgb(${ink.join(',')})`);
+    return true;
+  }
   const sunset=gl.getUniformLocation(program,'sunset');
   const clockWarm=gl.getUniformLocation(program,'clockWarm');
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -440,6 +462,11 @@
     readingBox.lineBreak=readingBox.top+parseFloat(getComputedStyle(bio).lineHeight);
     readingBox.bioBottom=bio.getBoundingClientRect().bottom+scrollY;
     readingBox.socialTop=intro.querySelector('.social-links').getBoundingClientRect().top+scrollY;
+    // In shallow windows the reading list lands on the dark ridges. Keep
+    // the entire group ivory instead of changing color halfway down a link.
+    const list=intro.querySelector('aside.reading').getBoundingClientRect();
+    inkBottom=(list.bottom+scrollY+readingDepth>H*.52
+      ? list.top+scrollY : readingBox.bottom+8)/H;
     const regions=W<=760?[]:[['.music',.70],['#still',.94]];
     const masks=[['.intro',.82],...regions].map(([selector,strength])=>{
       const b=document.querySelector(selector).getBoundingClientRect();
@@ -869,7 +896,9 @@
     gl.uniform1f(terrain,0);
     gl.uniform1f(sunset,0);
     gl.uniform1f(night,0);
+    gl.uniform4f(skyInk,ink[0]/255,ink[1]/255,ink[2]/255,inkProgress===1?0:inkBottom);
     mesh(textTexture,melt,false,dirty,true);
+    gl.uniform4f(skyInk,0,0,0,0);
     gl.uniform1f(night,nightfall*.46);
     mesh(watchTexture,melt,true,dirty||turn!==lastTurn||recoil!==lastRecoil);
     if(!listener.hidden){
@@ -919,7 +948,8 @@
       const melt=currentMelt();
       const tick=Math.floor(handTime)!==lastSecond;
       if(ready&&(holding||tick)){paintWatch();lastSecond=Math.floor(handTime);}
-      if(geometryDirty||holding||keyWinding||tick||Math.abs(previousMelt-melt)>.0001||Math.abs(turn)>.0001||Math.abs(recoil)>.0001||paused){render(melt);previousMelt=melt;}
+      const inkChanged=updateInk(dt);
+      if(inkChanged||geometryDirty||holding||keyWinding||tick||Math.abs(previousMelt-melt)>.0001||Math.abs(turn)>.0001||Math.abs(recoil)>.0001||paused){render(melt);previousMelt=melt;}
       elapsed=0;
     }
     if(!paused||pauseTween)frame=requestAnimationFrame(update);

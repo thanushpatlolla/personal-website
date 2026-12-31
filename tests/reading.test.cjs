@@ -48,3 +48,31 @@ test('reading settles only the intro and the terrain directly beneath it',()=>{
   }
   assert.equal(last,30);
 });
+
+test('ink settles at dusk, reverses mid-fade and respects reduced motion',()=>{
+  const state={nightfall:0,paused:false,motion:{matches:false},
+    root:{style:{setProperty(name,value){state.color=value;}}}};
+  const update=vm.runInNewContext([
+    lines.find(l=>l.includes('const smooth=')),
+    src.slice(src.indexOf('  let inkBottom='),src.indexOf('  const sunset=gl.')),
+    'updateInk'
+  ].join('\n'),state);
+  const dark=state.color;
+  assert.equal(update(.1),false);
+  state.nightfall=.43;
+  update(.1);
+  const changing=state.color;
+  assert.notEqual(changing,dark);
+  state.nightfall=.36;
+  update(.1);
+  assert.equal(state.color,dark);
+  state.nightfall=.43;
+  for(let i=0;i<5;i++)update(.1);
+  assert.equal(state.color,'rgb(238,232,217)');
+  assert.notEqual(state.color,changing);
+  assert.equal(update(.1),false);
+  state.motion.matches=true;
+  state.nightfall=0;
+  update(.01);
+  assert.equal(state.color,dark);
+});

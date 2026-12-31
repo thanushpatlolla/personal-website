@@ -1288,3 +1288,13 @@ Run node --test tests/*.test.cjs and check the homepage with scripts off.
 The transparent 192×192 favicon.png is the light-mode export of favicon.svg.
 Keep the PNG first for Google Search and the adaptive SVG last for browser
 tabs. Re-export the PNG from the SVG if the record design changes.
+
+### Daylight text preview (204)
+
+Sky lettering, the social icons, the clock cue and record counter use
+#162a32 by day and the original ivory by night. The fade takes 380 ms
+around nightfall .41 so stopping at dusk cannot strand gray letters on
+gray sky. The text shader changes the existing texture after lookup,
+preserving the reading mask, mesh, link targets and selection. In short
+windows the reading list stays ivory against the ridges, as do the music
+and time controls. Check both directions, including stopping at dusk.

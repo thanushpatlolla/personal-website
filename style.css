@@ -89,6 +89,7 @@ body:not([data-clock="original"]) #clock>img{filter:sepia(.12) saturate(.94);}
 #still:hover{text-decoration:underline;text-underline-offset:4px;}
 
 #wind-hint{color:#171b19;}
+.liquid-ready #clock-cue,.liquid-ready .discovery-controls{color:var(--sky-ink);}
 #wind-hint>path{stroke-width:1.25;}
 .hill-layer{position:absolute;left:0;top:0;width:100%;z-index:10;pointer-events:none;overflow:hidden;}
 .hill-target{stroke-linecap:round;fill:transparent;stroke:transparent;stroke-linejoin:round;pointer-events:all;cursor:pointer;outline:none;}
@@ -227,6 +228,7 @@ body:has(.order-pin[data-place="clock-reward"]) #wind-hint path{stroke:#ddd1ba;s
 .order-pin.playing::after{outline:1px solid #f1dda899;outline-offset:4px;}
 @media(max-width:760px){
   /* Keep music and time reachable when the visitor scrolls down to the lake. */
+  .liquid-ready.past-clock .discovery-controls{color:var(--ink);}
   .liquid-ready .music,.music{
     position:fixed;left:18px;width:min(340px,calc(100vw - 124px));opacity:1;
   }
