@@ -1274,10 +1274,10 @@ clock during a busy part of a loop with multiple records discovered.
 
 ### Profile copy and the no-script page
 
-Keep the search and Person descriptions in first person, using the visible
-bio. The social preview hints at the records. The no-script page describes
-the melting clock and how the visitor gradually hears Countour, without
-listing the landmark solutions. Keep the playlist credits separate from
+Use the same third-person bio for search, Person and social previews.
+Keep the three clauses about deep learning in the same order as the visible
+first-person intro. The no-script text describes the melting landscape,
+mouse ripples, clock and sampler. Keep the playlist credits separate from
 Thanush's own loop. When editing this copy, update ProfilePage.dateModified
 with a complete UTC timestamp and sitemap.xml with the corresponding day.
 Run node --test tests/*.test.cjs and check the homepage with scripts off.

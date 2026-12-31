@@ -43,10 +43,13 @@ test('photo descriptions link to local assets without loading them up front',()=
   }
 });
 
-test('the search and person descriptions use the introduction on the page',()=>{
+test('the search, person and social descriptions share the three interests in the visible bio',()=>{
   const bio=html.match(/<div class="bio">\s*<p>([^<]+)<\/p>/)[1];
   const description=html.match(/<meta name="description" content="([^"]+)"/)[1];
-  assert.ok(description.includes(bio));
+  const interests=bio.split("I'm thinking about ")[1];
+  assert.ok(interests && description.includes(interests));
+  assert.ok(html.includes('<meta property="og:description" content="'+description+'">'));
+  assert.ok(html.includes('<meta name="twitter:description" content="'+description+'">'));
   assert.equal(profile.mainEntity.description,description);
 });
 
