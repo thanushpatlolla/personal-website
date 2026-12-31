@@ -42,3 +42,17 @@ test('photo descriptions link to local assets without loading them up front',()=
     assert.ok(fallback.includes('href="'+src+'">'+photo.description+'</a>'));
   }
 });
+
+test('the search and person descriptions use the introduction on the page',()=>{
+  const bio=html.match(/<div class="bio">\s*<p>([^<]+)<\/p>/)[1];
+  const description=html.match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.ok(description.includes(bio));
+  assert.equal(profile.mainEntity.description,description);
+});
+
+test('the sampler description names the current loop in both text and structured data',()=>{
+  const sampler=profile.hasPart.find(part=>part['@type']==='WebApplication');
+  const loop=read('patterns.js').match(/export const exampleName='([^']+)'/)[1];
+  assert.ok(sampler.description.includes(loop));
+  assert.ok(fallback.replaceAll(/<\/?em>/g,'').includes(sampler.description));
+});

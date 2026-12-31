@@ -1271,3 +1271,13 @@ the processor. This is a live monitor effect only. The recording grid, project
 files and offline WAV export keep their original timing. The regular homepage
 does not load the processor. Run node --test tests/*.test.cjs and try the
 clock during a busy part of a loop with multiple records discovered.
+
+### Profile copy and the no-script page
+
+Keep the search and Person descriptions in first person, using the visible
+bio. The social preview hints at the records. The no-script page describes
+the melting clock and how the visitor gradually hears Countour, without
+listing the landmark solutions. Keep the playlist credits separate from
+Thanush's own loop. When editing this copy, update ProfilePage.dateModified
+with a complete UTC timestamp and sitemap.xml with the corresponding day.
+Run node --test tests/*.test.cjs and check the homepage with scripts off.
