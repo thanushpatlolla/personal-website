@@ -1285,6 +1285,8 @@ Run node --test tests/*.test.cjs and check the homepage with scripts off.
 
 ### Record favicon
 
-The transparent 192×192 favicon.png is the light-mode export of favicon.svg.
-Keep the PNG first for Google Search and the adaptive SVG last for browser
-tabs. Re-export the PNG from the SVG if the record design changes.
+The 192×192 favicon.png for Search uses the ivory (#eee8d9) record on
+opaque charcoal (#222328). Render the SVG in a centered 156×156 box
+at (18,18), baking the padding into the PNG. The outer ring should have
+equal margins at 26 and 52 pixels. Keep the PNG first and the adaptive
+SVG last for browser tabs.
