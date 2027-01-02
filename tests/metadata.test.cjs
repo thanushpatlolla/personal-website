@@ -43,11 +43,10 @@ test('photo descriptions link to local assets without loading them up front',()=
   }
 });
 
-test('the search, person and social descriptions share the three interests in the visible bio',()=>{
+test('the search, person and social descriptions use the first-person bio',()=>{
   const bio=html.match(/<div class="bio">\s*<p>([^<]+)<\/p>/)[1];
   const description=html.match(/<meta name="description" content="([^"]+)"/)[1];
-  const interests=bio.split("I'm thinking about ")[1];
-  assert.ok(interests && description.includes(interests));
+  assert.equal(description,"I'm Thanush. "+bio+".");
   assert.ok(html.includes('<meta property="og:description" content="'+description+'">'));
   assert.ok(html.includes('<meta name="twitter:description" content="'+description+'">'));
   assert.equal(profile.mainEntity.description,description);
